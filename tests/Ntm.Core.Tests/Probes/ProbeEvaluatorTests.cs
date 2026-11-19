@@ -47,17 +47,24 @@ public class ProbeEvaluatorTests
     [InlineData(ProbeOutcome.ProxyUnavailable, true)]
     [InlineData(ProbeOutcome.ProxyTunnelFailed, true)]
     [InlineData(ProbeOutcome.ProxyAuthRequired, false)]
-    [InlineData(ProbeOutcome.HttpAuthFailed, true)]
-    [InlineData(ProbeOutcome.HttpProtocolAnomaly, true)]
-    [InlineData(ProbeOutcome.RedirectObserved, true)]
-    [InlineData(ProbeOutcome.HttpGatewayError, true)]
-    [InlineData(ProbeOutcome.HttpUnexpectedStatus, true)]
+    [InlineData(ProbeOutcome.HttpAuthFailed, false)]
+    [InlineData(ProbeOutcome.HttpProtocolAnomaly, false)]
+    [InlineData(ProbeOutcome.RedirectObserved, false)]
+    [InlineData(ProbeOutcome.HttpGatewayError, false)]
+    [InlineData(ProbeOutcome.HttpUnexpectedStatus, false)]
     [InlineData(ProbeOutcome.ProbeCancelled, false)]
     [InlineData(ProbeOutcome.ProbeError, false)]
-    public void MeetsExpectation_Unreachable_NotMetByOkOrInconclusiveOutcomes(ProbeOutcome outcome, bool expected)
+    public void MeetsExpectation_Unreachable_MetOnlyWhenTheDestinationNeverAnswered(ProbeOutcome outcome, bool expected)
     {
-        // A credential-less 407 only proves the proxy is up (the destination ACL never ran); ProbeError is the runner's own failure.
+        // A negative probe passes on a DNS/TCP/TLS failure or an explicit proxy denial. Any answer from the destination over verified TLS
+        // (3xx, 401, 4xx, 5xx) means it is reachable. A credential-less 407 (the destination ACL never ran) and ProbeError are inconclusive.
         Assert.Equal(expected, ProbeEvaluator.MeetsExpectation(Target(ProbeExpectation.Unreachable), Result(outcome)));
+    }
+
+    [Fact]
+    public void MeetsExpectation_Unreachable_UndefinedOutcome_NeverMet()
+    {
+        Assert.False(ProbeEvaluator.MeetsExpectation(Target(ProbeExpectation.Unreachable), Result((ProbeOutcome)999)));
     }
 
     [Fact]

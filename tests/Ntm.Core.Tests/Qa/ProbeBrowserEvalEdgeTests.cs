@@ -69,22 +69,23 @@ public class ProbeBrowserEvalEdgeTests
     }
 
     [Fact]
-    public void MeetsExpectation_ReachableAndUnreachable_AreComplementaryExceptForInconclusiveOutcomes()
+    public void MeetsExpectation_ReachableAndUnreachable_NeverBothMet_AndNeitherOnlyForInconclusiveOrAnsweredOutcomes()
     {
+        // Neither is met by an inconclusive outcome (cancelled, runner error, 407) or by one where the destination answered over
+        // verified TLS: that is no pass for a negative probe and no 2xx for a positive one.
+        ProbeOutcome[] neither =
+        [
+            ProbeOutcome.ProbeCancelled, ProbeOutcome.ProbeError, ProbeOutcome.ProxyAuthRequired, ProbeOutcome.HttpAuthFailed,
+            ProbeOutcome.HttpProtocolAnomaly, ProbeOutcome.RedirectObserved, ProbeOutcome.HttpGatewayError, ProbeOutcome.HttpUnexpectedStatus,
+        ];
+
         foreach (var outcome in AllOutcomes)
         {
             var reachable = ProbeEvaluator.MeetsExpectation(Target(expect: ProbeExpectation.Reachable), Result(outcome));
             var unreachable = ProbeEvaluator.MeetsExpectation(Target(expect: ProbeExpectation.Unreachable), Result(outcome));
 
-            if (outcome is ProbeOutcome.ProbeCancelled or ProbeOutcome.ProbeError or ProbeOutcome.ProxyAuthRequired)
-            {
-                Assert.False(reachable);
-                Assert.False(unreachable);
-            }
-            else
-            {
-                Assert.NotEqual(reachable, unreachable);
-            }
+            Assert.False(reachable && unreachable);
+            Assert.Equal(neither.Contains(outcome), !reachable && !unreachable);
         }
     }
 

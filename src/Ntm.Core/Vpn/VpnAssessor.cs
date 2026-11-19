@@ -54,6 +54,9 @@ public sealed class VpnAssessor(VpnIdentity identity) : IVpnDetector
         var f1Miss = f1.Contains(F1Result.Miss);
         var f1Tie = f1.Contains(F1Result.Tie);
 
+        // A candidate owns a best route to some tunnel prefix, even a /1 or default one that is no F1 hit: it still carries that traffic.
+        var f1Carried = f1Selections.Any(s => OwnerIds(snapshot, s).Any(candidateIds.Contains));
+
         // F2: a candidate owns the IPv4 default route, or both halves of the /1 pair.
         var low = RouteSelector.Select(snapshot, IPAddress.Any);
         var high = RouteSelector.Select(snapshot, HighHalf);
@@ -126,7 +129,7 @@ public sealed class VpnAssessor(VpnIdentity identity) : IVpnDetector
         AddIf(conflicts, anyUp && f1Miss, VpnEvidence.RouteConflictPrefix);
         AddIf(conflicts, f1Tie, VpnEvidence.RouteTie);
         AddIf(conflicts, candidates.Any(IsApipaOnly), VpnEvidence.TransitionApipa);
-        AddIf(conflicts, !anyUp && (f1Hits > 0 || f2 || otherTunnel), VpnEvidence.UnlistedTunnelOrStaleRoutes);
+        AddIf(conflicts, !anyUp && (f1Carried || f2 || otherTunnel), VpnEvidence.UnlistedTunnelOrStaleRoutes);
         AddIf(conflicts, anyUp && service is VendorServiceState.Stopped or VendorServiceState.NotInstalled, VpnEvidence.ServiceMismatch);
         AddIf(conflicts, lastEventId == 109, VpnEvidence.SuspendedSuspected);
         AddIf(conflicts, anyUp ? DisconnectedAfterRoutes(snapshot, linkUp, lastEvent) : lastEventId is 300 or 301, VpnEvidence.EventStateMismatch);
@@ -156,7 +159,7 @@ public sealed class VpnAssessor(VpnIdentity identity) : IVpnDetector
         }
 
         // 6. Disconnected: no candidate is up and nothing else carries the tunnel traffic.
-        if (!otherTunnel && f1Hits == 0 && !f2)
+        if (!otherTunnel && !f1Carried && !f2)
         {
             var corroboratedDown = (strong.Count > 0 || service == VendorServiceState.Running)
                 && lastEventId is null or 101 or 103 or 106 or 302 or 308;

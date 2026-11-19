@@ -79,7 +79,7 @@ public static partial class Sanitizer
             result = DomainSid().Replace(result, Redacted);
             result = DomainUser().Replace(result, Redacted);
             result = MacAddress().Replace(result, Redacted);
-            result = Ipv6Literal().Replace(result, match => IPAddress.TryParse(match.Value, out var address) ? Address(address) : match.Value);
+            result = Ipv6Literal().Replace(result, MaskIpv6);
             result = Ipv4Literal().Replace(result, "${a}.${b}.x.x");
 
             // After the address masks, so "bob@::1" is "bob@0:0:x::" before it is matched: a dotless UPN must not appear on a second pass.
@@ -90,6 +90,28 @@ public static partial class Sanitizer
         {
             return Redacted;
         }
+    }
+
+    // A candidate IPAddress rejects stays as is (times, masked output). The greedy candidate may swallow what follows the address
+    // ("connect to 2001:db8::1: refused", "2001:db8:85a3:1:2:3:4:5:443"): mask the longest valid prefix that ends before a colon.
+    private static string MaskIpv6(Match match)
+    {
+        var value = match.Value;
+        if (IPAddress.TryParse(value, out var address))
+        {
+            return Address(address);
+        }
+
+        for (var end = value.LastIndexOf(':'); end > 0; end = value.LastIndexOf(':', end - 1))
+        {
+            var head = value.AsSpan(0, end);
+            if (head.Contains(':') && head.ContainsAnyExcept(':') && IPAddress.TryParse(head, out address))
+            {
+                return Address(address) + value[end..];
+            }
+        }
+
+        return value;
     }
 
     // scheme://[userinfo@]rest[?query][#fragment] -> scheme://rest
@@ -107,33 +129,40 @@ public static partial class Sanitizer
     [GeneratedRegex(@"(?<key>cookie|authorization)(?<sep>[""']?[ \t]*[:=][ \t]*)[^\r\n]+", Options, TimeoutMs)]
     private static partial Regex HeaderSecret();
 
-    [GeneratedRegex(@"(?<key>pass(?:word|wd|phrase)|pwd|token|secret|key)(?<sep>[""']?[ \t]*[:=][ \t]*)(?:""[^""\r\n]*""?|'[^'\r\n]*'?|[^\s,;&""'<>(){}]+)", Options, TimeoutMs)]
+    // A quoted value honours backslash escapes (\" inside JSON); an unquoted one runs to whitespace, so "(", "," and ";" belong to it.
+    // An existing placeholder stays as is: "pwd='a b',x" is "pwd=[REDACTED],x" after one pass and must not lose ",x" on the next.
+    [GeneratedRegex(@"(?<key>pass(?:word|wd|phrase)|pwd|token|secret|key)(?<sep>[""']?[ \t]*[:=][ \t]*)(?:""(?:[^""\\\r\n]|\\.)*""?|'(?:[^'\\\r\n]|\\.)*'?|\[REDACTED\](?!\w)|[^\s&""'<>{}]+)", Options, TimeoutMs)]
     private static partial Regex KeyValueSecret();
 
     // Domain, local-account and Entra ID (S-1-12-1) SIDs only; well-known SIDs (S-1-5-18) are not sensitive.
     [GeneratedRegex(@"\bS-1-(?:5-21|12-1)(?:-\d{1,10}){3,5}\b", Options, TimeoutMs)]
     private static partial Regex DomainSid();
 
-    // The domain needs no dot (jdoe@CONTOSO is a UPN too).
-    [GeneratedRegex(@"(?<![\w.%+-])[\w.%+-]+@[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}", Options, TimeoutMs)]
+    // The domain needs no dot (jdoe@CONTOSO is a UPN too) and may be an address literal (jdoe@[10.1.x.x] once the address is masked),
+    // but never the placeholder or a "[": "a@%b@c" is "a@[REDACTED]" and "a@[b@c" is "a@[[REDACTED]" after one pass, and must keep "a" on the next.
+    [GeneratedRegex(@"(?<![\w.%+-])[\w.%+-]+@(?:[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}|\[(?!REDACTED\])[^\[\]\s]{1,64}\])", Options, TimeoutMs)]
     private static partial Regex EmailOrUpn();
 
-    // DOMAIN\user, DNS or NetBIOS domain; up to two capitalised words after the name (CORP\John Smith). The lookbehind keeps path
-    // segments (C:\Windows\System32) and UNC names intact; the word lookahead leaves a following DOMAIN\user for its own match.
-    [GeneratedRegex(@"(?<![\w.\\-])\w[\w.-]{0,62}\\{1,2}[\w.$-]+(?: (?-i:[A-Z])[\w'.-]*(?![\w'.\\-])){0,2}", Options, TimeoutMs)]
+    // DOMAIN\user, DNS or NetBIOS domain, or "." for the local account (.\jdoe); up to two capitalised words after the name
+    // (CORP\John Smith). The lookbehind keeps path segments (C:\Windows\System32, ..\up) and UNC names intact; the word lookahead
+    // leaves a following DOMAIN\user for its own match.
+    [GeneratedRegex(@"(?<![\w.\\-])(?:\w[\w.-]{0,62}|\.)\\{1,2}[\w.$-]+(?: (?-i:[A-Z])[\w'.-]*(?![\w'.\\-])){0,2}", Options, TimeoutMs)]
     private static partial Regex DomainUser();
 
-    // Colon or hyphen separated (one separator throughout) and Cisco dotted forms; not a prefix or suffix of a longer hex chain.
-    [GeneratedRegex(@"(?<![0-9a-f:.-])(?:[0-9a-f]{2}(?<sep>[:-])(?:[0-9a-f]{2}\k<sep>){4}[0-9a-f]{2}|[0-9a-f]{4}(?:\.[0-9a-f]{4}){2})(?![0-9a-f]|[:.-][0-9a-f])", Options, TimeoutMs)]
+    // Colon or hyphen separated (one separator throughout) and Cisco dotted forms. Not inside a longer hex chain: the lookbehinds
+    // reject a preceding hex digit, "::" or a hex group (at most four digits that start a word) plus the same separator; a label
+    // ("MAC:", "Address:") is no hex group. The lookahead rejects a following hex group likewise.
+    [GeneratedRegex(@"(?<![0-9a-f])(?:(?=[0-9a-f]{2}(?<sep>[:-]))(?<!::)(?<!(?<![\p{L}\p{N}_])[0-9a-f]{1,4}\k<sep>)[0-9a-f]{2}\k<sep>(?:[0-9a-f]{2}\k<sep>){4}[0-9a-f]{2}|(?<!(?<![\p{L}\p{N}_])[0-9a-f]{1,4}\.)[0-9a-f]{4}(?:\.[0-9a-f]{4}){2})(?![0-9a-f]|[:.-][0-9a-f]{1,4}(?![\p{L}\p{N}_]))", Options, TimeoutMs)]
     private static partial Regex MacAddress();
 
-    // Candidate only: the evaluator keeps the text when IPAddress rejects it (times, masked output). Only "_" may precede it among
-    // word characters: a letter would turn "std::string" into an address.
-    [GeneratedRegex(@"(?<![\p{L}\p{N}:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?:\.\d{1,3}){0,3}", Options, TimeoutMs)]
+    // Candidate only: MaskIpv6 keeps the text when IPAddress rejects it (times, masked output). Only "_" may precede it among
+    // word characters: a letter would turn "std::string" into an address. {2,8}: "1:2:3:4:5:6:7::" has eight colons after the first group.
+    [GeneratedRegex(@"(?<![\p{L}\p{N}:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,8}(?:\.\d{1,3}){0,3}", Options, TimeoutMs)]
     private static partial Regex Ipv6Literal();
 
-    // Glued to letters or "_" on either side (dst_10.20.30.40, ip10.20.30.40x) still counts; glued to more digits or octets does not.
-    [GeneratedRegex(@"(?<![\d.])(?<a>\d{1,3})\.(?<b>\d{1,3})\.\d{1,3}\.\d{1,3}(?!\d|\.\d)", Options, TimeoutMs)]
+    // Glued to letters or "_" on either side (dst_10.20.30.40, ip10.20.30.40x) still counts, and so does a leading dot
+    // ("Retrying...10.20.30.40"); glued to more digits or octets (1.10.20.30.40) does not.
+    [GeneratedRegex(@"(?<!\d|\d\.)(?<a>\d{1,3})\.(?<b>\d{1,3})\.\d{1,3}\.\d{1,3}(?!\d|\.\d)", Options, TimeoutMs)]
     private static partial Regex Ipv4Literal();
 
     // At least three labels and an alphabetic top label; the lookbehind skips already masked "*.x.example".

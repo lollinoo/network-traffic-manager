@@ -338,6 +338,9 @@ public class PolicyValidatorRootTests
     [InlineData(" a1b2c3d4-0000-4000-8000-000000000001")]
     [InlineData("a1b2c3d4-0000-4000-8000-000000000001 ")]
     [InlineData("a1b2c3d4-0000-4000-8000-000000000001\n")]
+    [InlineData("0x000000-0000-0000-0000-000000000000")]
+    [InlineData("+0000000-0000-0000-0000-000000000000")]
+    [InlineData("00000000-0x00-0000-0000-000000000000")]
     [InlineData("")]
     public void Validate_VpnAdapterIdNotHyphenatedGuid_InterfaceIdInvalid(string adapterId)
     {
@@ -452,6 +455,8 @@ public class PolicyValidatorRootTests
     [InlineData("")]
     [InlineData("proxy.example.invalid:0")]
     [InlineData("proxy.example.invalid:65536")]
+    [InlineData("proxy.example.invalid:000080")]
+    [InlineData("proxy.example.invalid:0000000000000000000080")]
     [InlineData("proxy.example.invalid:80a")]
     [InlineData("proxy.example.invalid:+80")]
     [InlineData("proxy.example.invalid: 80")]
@@ -477,6 +482,18 @@ public class PolicyValidatorRootTests
         var browser = Inert().Browser! with { ApprovedProxyEndpoint = new string('a', 64) + ".example.invalid:80" };
 
         AssertIssue(Validate(Inert() with { Browser = browser }), PolicyErrorCode.ProxyEndpointInvalid, "/browser/approvedProxyEndpoint");
+    }
+
+    // The schema pattern allows up to five port digits, so a leading zero within five digits stays valid.
+    [Fact]
+    public void Validate_ProxyEndpointFiveDigitPortWithLeadingZero_Valid()
+    {
+        var browser = Inert().Browser! with { ApprovedProxyEndpoint = "proxy.example.invalid:08080" };
+
+        var result = Validate(Inert() with { Browser = browser });
+
+        Assert.True(result.IsValid);
+        Assert.Equal(8080, result.Policy!.Browser.ApprovedProxyEndpoint!.Port);
     }
 
     [Fact]

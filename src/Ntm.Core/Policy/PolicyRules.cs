@@ -16,11 +16,14 @@ internal static partial class PolicyRules
 
     public static bool IsValidId(string? value) => value is not null && IdPattern().IsMatch(value);
 
-    // Hyphenated "D" form only (36 characters, no braces or parentheses). Guid parsing trims surrounding whitespace, so the length is checked too.
+    // Hyphenated "D" form only (36 characters, no braces or parentheses). Guid parsing trims surrounding whitespace and accepts
+    // 0x / + component prefixes, so the length and the hex-digit-or-hyphen alphabet are checked too (schema parity).
     public static bool TryParseGuid(string? value, out Guid guid)
     {
         guid = default;
-        return value is { Length: GuidTextLength } && Guid.TryParseExact(value, "D", out guid);
+        return value is { Length: GuidTextLength }
+            && value.All(c => char.IsAsciiHexDigit(c) || c == '-')
+            && Guid.TryParseExact(value, "D", out guid);
     }
 
     // yyyy-MM-ddTHH:mm:ss[.fffffff]Z only; an offset, a missing Z or surrounding whitespace is rejected.

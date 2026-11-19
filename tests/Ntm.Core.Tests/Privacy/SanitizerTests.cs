@@ -111,6 +111,11 @@ public class SanitizerTests
     [InlineData("login passwd=zzz failed", "login passwd=[REDACTED] failed")]
     [InlineData("passphrase: zzz", "passphrase: [REDACTED]")]
     [InlineData("{\"password\":\"p w\",\"user\":\"u\"}", "{\"password\":[REDACTED],\"user\":\"u\"}")]
+    [InlineData("password=Pa(ss)w0rd! failed", "password=[REDACTED] failed")]
+    [InlineData("password=abc,def next", "password=[REDACTED] next")]
+    [InlineData("pwd=Zq9x;uid=7", "pwd=[REDACTED]")]
+    [InlineData("{\"password\":\"a\\\"b c\"}", "{\"password\":[REDACTED]}")]
+    [InlineData("pwd='it\\'s a b' next", "pwd=[REDACTED] next")]
     public void Text_SecretKeyValue_RedactsValue(string text, string expected)
     {
         Assert.Equal(expected, Sanitizer.Text(text));
@@ -127,6 +132,8 @@ public class SanitizerTests
     [InlineData("user CORP\\John Smith logged in", "user [REDACTED] logged in")]
     [InlineData("user CORP\\jdoe1 CORP\\jdoe2 ok", "user [REDACTED] [REDACTED] ok")]
     [InlineData("upn jdoe@CONTOSO ok", "upn [REDACTED] ok")]
+    [InlineData("user .\\jdoe logged in", "user [REDACTED] logged in")]
+    [InlineData("mail jdoe@[10.1.2.3] sent", "mail [REDACTED] sent")]
     public void Text_Identity_RedactsEmailUpnDomainUserAndSid(string text, string expected)
     {
         Assert.Equal(expected, Sanitizer.Text(text));
@@ -139,6 +146,11 @@ public class SanitizerTests
     [InlineData("time 12:34:56 std::string")]
     [InlineData("guid {12345678-1234-1234-1234-123456789abc} ok")]
     [InlineData("mac fragment 00:1A:2B:3C:4D lines 00:1A:2B:3C:4D:5E:6F")]
+    [InlineData("seven groups 00-1A-2B-3C-4D-5E-6F end")]
+    [InlineData("version 1.2.3.4.5 end")]
+    [InlineData("separator ::: end")]
+    [InlineData("time 12:34: ok and 12:34:56: ok and 2001:db8: ok")]
+    [InlineData("cd ..\\up and C:\\dir\\.\\x end")]
     public void Text_NonSensitiveLookalikes_AreUnchanged(string text)
     {
         Assert.Equal(text, Sanitizer.Text(text));
@@ -150,6 +162,11 @@ public class SanitizerTests
     [InlineData("nic 00-1a-2b-3c-4d-5e up", "nic [REDACTED] up")]
     [InlineData("nic 001a.2b3c.4d5e up", "nic [REDACTED] up")]
     [InlineData("mac=00:1A:2B:3C:4D:5E.", "mac=[REDACTED].")]
+    [InlineData("MAC:00-1A-2B-3C-4D-5E", "MAC:[REDACTED]")]
+    [InlineData("mac:00:1a:2b:3c:4d:5e up", "mac:[REDACTED] up")]
+    [InlineData("Physical Address:00-1A-2B-3C-4D-5E", "Physical Address:[REDACTED]")]
+    [InlineData("a-00:1a:2b:3c:4d:5e", "a-[REDACTED]")]
+    [InlineData("nic 00-1A-2B-3C-4D-5E-Dell", "nic [REDACTED]-Dell")]
     public void Text_MacAddress_IsRedacted(string text, string expected)
     {
         Assert.Equal(expected, Sanitizer.Text(text));
@@ -166,6 +183,15 @@ public class SanitizerTests
     [InlineData("a.b.c.d.example.org and x.example stay", "*.example.org and x.example stay")]
     [InlineData("dst_10.20.30.40 ip10.20.30.40 up", "dst_10.20.x.x ip10.20.x.x up")]
     [InlineData("v6_2001:db8:1::5 up", "v6_2001:db8:x:: up")]
+    [InlineData("Failed to connect to 2001:db8::1: connection refused", "Failed to connect to 2001:db8:x::: connection refused")]
+    [InlineData("addr fe80::1:", "addr fe80:0:x:::")]
+    [InlineData("addr 2001:db8:85a3::: timeout", "addr 2001:db8:x::: timeout")]
+    [InlineData("addr 2001:db8:85a3:1:2:3:4:5:443 up", "addr 2001:db8:x:::443 up")]
+    [InlineData("addr 1:2:3:4:5:6:7::", "addr 1:2:x::")]
+    [InlineData("addr 2001:db8:aa:bb:cc:dd:ee:ff up", "addr 2001:db8:x:: up")]
+    [InlineData("addr fe80::aa:bb:cc:dd:ee:ff up", "addr fe80:0:x:: up")]
+    [InlineData("Retrying...10.20.30.40", "Retrying...10.20.x.x")]
+    [InlineData("via .10.20.30.40", "via .10.20.x.x")]
     public void Text_IpAndHostLiterals_AreMasked(string text, string expected)
     {
         Assert.Equal(expected, Sanitizer.Text(text));
@@ -179,6 +205,14 @@ public class SanitizerTests
     [InlineData("already [REDACTED] 10.20.x.x 2001:db8:x:: *.x.example x.example")]
     [InlineData("1.2.3.4.5 ::: : :: 999.1.1.1 a.b a..b .x.y.z. @ a@ @b")]
     [InlineData("Basic ::1 Bearer 2001:db8::1 ssh bob@::1 bob@10.1.2.3")]
+    [InlineData("connect 2001:db8::1: refused fe80::1: 1:2:3:4:5:6:7:: 2001:db8:aa:bb:cc:dd:ee:ff")]
+    [InlineData("MAC:00-1A-2B-3C-4D-5E mac:00:1a:2b:3c:4d:5e Physical Address:00-1A-2B-3C-4D-5E a-00:1a:2b:3c:4d:5e")]
+    [InlineData("Retrying...10.20.30.40 via .10.20.30.40 1.2.3.4.5")]
+    [InlineData("password=Pa(ss)w0rd! password=abc,def pwd=Zq9x;uid=7 token=a;b,c(d)")]
+    [InlineData("{\"password\":\"a\\\"b c\"} {\"secret\":\"p w\",\"user\":\"u\"} pwd='it\\'s a b',x")]
+    [InlineData("user .\\jdoe ..\\up jdoe@[10.1.2.3] jdoe@[IPv6:2001:db8::1] x@[")]
+    [InlineData("tcw@%CC@Aw rz#5r@.7CEwa@wawa ;B@.@-,#")]
+    [InlineData("_dD@[er@o t")]
     public void Text_AnyInput_IsIdempotent(string text)
     {
         var once = Sanitizer.Text(text);
@@ -212,6 +246,12 @@ public class SanitizerTests
     [InlineData("a?b ", 20000)]
     [InlineData("00-1a-", 20000)]
     [InlineData("001a.", 20000)]
+    [InlineData("1:2:3:4:5:6:7:8:", 5000)]
+    [InlineData("MAC:00-1a-", 20000)]
+    [InlineData(".\\", 20000)]
+    [InlineData("a@[", 20000)]
+    [InlineData("password=\"\\", 20000)]
+    [InlineData("password=(", 20000)]
     public void Text_LongPathologicalInput_FinishesWithoutFailingClosed(string unit, int repeat)
     {
         var text = string.Concat(Enumerable.Repeat(unit, repeat));

@@ -8,7 +8,7 @@ namespace Ntm.Core.Tests.TestKit;
 // such as "/network/routeExceptions/0/cidr".
 internal static class PolicyJson
 {
-    // SPEC.md section 9.1 example, verbatim.
+    // docs/SPECIFICATION.md section 9.1 example, verbatim.
     public static byte[] Spec91() => Encoding.UTF8.GetBytes("""
         {
           "schemaVersion": 1,

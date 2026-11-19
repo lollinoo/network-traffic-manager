@@ -303,6 +303,19 @@ public class VpnAssessorTests
     }
 
     [Fact]
+    public void StaleHalfRouteOnApprovedAdapterWithoutAddress_Unknown()
+    {
+        // 128.0.0.0/1 is the best route to the Y prefix and sits on the approved adapter: it is no F1 hit (a /1 proves nothing about
+        // the prefix) but it still carries the Y traffic, so "Disconnected" would be wrong.
+        var snapshot = Tunnel(Physical()).Edit(i => i with { Addresses = [] }).Route("128.0.0.0/1", "198.51.100.1").Build();
+
+        var assessment = new VpnAssessor(Identity).Assess(snapshot);
+
+        AssertUnknown(assessment, VpnEvidence.UnlistedTunnelOrStaleRoutes);
+        Assert.NotEqual(VpnState.Disconnected, assessment.State);
+    }
+
+    [Fact]
     public void ApipaOnly_TransitionUnknown()
     {
         var assessment = Scenarios["apipa"].Assess();

@@ -206,6 +206,14 @@ public class SanitizerLeakTests
     [InlineData("peer FE80::ABCD:1%eth0 up", "abcd")]
     [InlineData("peer 2001:db8:85a3:1:2:3:10.20.213.187 up", "85a3", "213")]
     [InlineData("peer 2001:db8:85a3::1.", "85a3")]
+    [InlineData("Failed to connect to 2001:db8:85a3::1: connection refused", "85a3")]
+    [InlineData("addr fe80::abcd:1:", "abcd")]
+    [InlineData("addr 2001:db8:85a3:1:2:3:4:5: next", "85a3")]
+    [InlineData("addr 1:2:3:4:5:6:7::", "3:4")]
+    [InlineData("addr ::2:3:4:5:6:7:8", "3:4")]
+    [InlineData("addr 2001:db8:85a3:aa:bb:cc:dd:ee", "85a3", "aa:bb")]
+    [InlineData("addr 2001:db8:85a3:1:2:3:4:5:443 up", "85a3")]
+    [InlineData("addr fe80::85a3:100:1a:2b:3c:4d:5e up", "85a3")]
     public void Text_Ipv6InAnyShape_HidesEverythingBeyondSlash32(string text, params string[] hidden)
     {
         AssertNoLeak(Sanitizer.Text(text), hidden);
@@ -226,6 +234,9 @@ public class SanitizerLeakTests
     [InlineData("dst_10.20.213.187 up", "213")]
     [InlineData("ip10.20.213.187 up", "213")]
     [InlineData("v6_2001:db8:85a3::1 up", "85a3")]
+    [InlineData("Retrying...10.20.213.187", "213")]
+    [InlineData("via .10.20.213.187", "213")]
+    [InlineData("hop..10.20.213.187..next", "213")]
     public void Text_AddressGluedToWordCharacters_StillMasked(string text, string hidden)
     {
         AssertNoLeak(Sanitizer.Text(text), hidden);
@@ -309,6 +320,13 @@ public class SanitizerLeakTests
     [InlineData("Authorization: Negotiate YIIGxxZq9", "YIIGxxZq9")]
     [InlineData("Authorization: Bearer abc_def-ghi.jkl~mno+pqr/stu=", "abc_def", "stu=")]
     [InlineData("Bearer eyJhbGciOi.eyJzdWIiOiIxMjM0In0.c2ln_-x", "eyJzdWIi", "c2ln")]
+    [InlineData("password=Pa(ss)w0rd!", "Pa(", "ss)", "w0rd")]
+    [InlineData("password=abc,def", "abc", "def")]
+    [InlineData("password=ab;cd", "ab", "cd")]
+    [InlineData("secret=(Zq9x)", "Zq9x")]
+    [InlineData("{\"password\":\"a\\\"b c\"}", "a\\", "b c")]
+    [InlineData("{\"token\":\"x\\\\\\\"y z\"}", "y z")]
+    [InlineData("pwd='it\\'s a b'", "s a b")]
     public void Text_Credentials_AreRedacted(string text, params string[] hidden)
     {
         var sanitized = Sanitizer.Text(text);
@@ -354,6 +372,10 @@ public class SanitizerLeakTests
     [InlineData("user CORP\\Mary Q Smith-Jones logged in", "Mary", "Smith")]
     [InlineData("user CORP\\jdoe1 CORP\\jdoe2 logged in", "jdoe1", "jdoe2")]
     [InlineData("user jdoe1@CONTOSO logged in", "jdoe1")]
+    [InlineData("user .\\jdoe1 logged in", "jdoe1")]
+    [InlineData("user .\\John Smith logged in", "John", "Smith")]
+    [InlineData("user jdoe1@[10.20.213.187] logged in", "jdoe1", "213")]
+    [InlineData("user jdoe1@[IPv6:2001:db8:85a3::1] logged in", "jdoe1", "85a3")]
     public void Text_UserNames_AreRedacted(string text, params string[] hidden)
     {
         AssertNoLeak(Sanitizer.Text(text), hidden);
@@ -380,6 +402,14 @@ public class SanitizerLeakTests
     [InlineData("nic 00:1A:2B:3C:4D:5E up", "1A:2B:3C")]
     [InlineData("nic 00-1a-2b-3c-4d-5e up", "1a-2b-3c")]
     [InlineData("nic 001a.2b3c.4d5e up", "2b3c")]
+    [InlineData("MAC:00-1A-2B-3C-4D-5E", "2B-3C")]
+    [InlineData("mac:00:1a:2b:3c:4d:5e", "2b:3c")]
+    [InlineData("Physical Address:00-1A-2B-3C-4D-5E", "2B-3C")]
+    [InlineData("Physical Address:001a.2b3c.4d5e", "2b3c")]
+    [InlineData("a-00:1a:2b:3c:4d:5e", "2b:3c")]
+    [InlineData("eth0-00:1a:2b:3c:4d:5e", "2b:3c")]
+    [InlineData("nic 00:1a:2b:3c:4d:5e.Done", "2b:3c")]
+    [InlineData("nic 00-1A-2B-3C-4D-5E-Dell", "2B-3C")]
     public void Text_MacAddress_IsMasked(string text, string hidden)
     {
         AssertNoLeak(Sanitizer.Text(text), hidden);
@@ -400,6 +430,11 @@ public class SanitizerLeakTests
         "S-1-5-21-1-2-3-4 s-1-5-21-1-2-3 S-1-12-1-1-2-3-4 S-1-5-18",
         "dst_10.20.213.187 ip10.20.213.187 v6_2001:db8:85a3::1 10.20.213.187.",
         "nic 00:1A:2B:3C:4D:5E 00-1a-2b-3c-4d-5e 001a.2b3c.4d5e",
+        "MAC:00-1A-2B-3C-4D-5E mac:00:1a:2b:3c:4d:5e a-00:1a:2b:3c:4d:5e 00:1a:2b:3c:4d:5e.Done",
+        "connect 2001:db8:85a3::1: refused fe80::abcd:1: 1:2:3:4:5:6:7:: ::2:3:4:5:6:7:8 2001:db8:85a3:aa:bb:cc:dd:ee",
+        "Retrying...10.20.213.187 via .10.20.213.187 1.2.3.4.5 5.10.20.213.187",
+        "password=Pa(ss)w0rd! password=abc,def pwd=Zq9x;uid=7 {\"password\":\"a\\\"b c\"} pwd='it\\'s a b',x",
+        "user .\\jdoe1 ..\\up jdoe1@[10.20.213.187] jdoe1@[IPv6:2001:db8::1] x@[ .\\",
         "[REDACTED] 10.20.x.x/16 2001:db8:x::/48 *.x.example fe80:0:x:: *",
         "token= password= Bearer Basic cookie: authorization:",
         "\u0000\u0001 \ud800 \udfff \uffff ... : :: ::: @ \\ \\\\ // :// a://",

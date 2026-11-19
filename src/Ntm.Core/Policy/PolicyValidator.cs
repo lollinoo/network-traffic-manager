@@ -12,6 +12,7 @@ public static partial class PolicyValidator
     private const string SupportedVpnVendor = "Ivanti";
     private const int MaxProxyHostLabelLength = 63;
     private const int MaxPort = 65535;
+    private const int MaxPortDigits = 5;
     private const int MinRetentionDays = 1;
     private const int MaxRetentionDays = 365;
     private const int MinLogMiB = 1;
@@ -249,13 +250,14 @@ public static partial class PolicyValidator
         return new LoggingPolicy(level ?? default, retentionDays, maxLocalLogMiB);
     }
 
-    // "host:port" only: no scheme, no path, no userinfo; host is [A-Za-z0-9.-] labels of at most 63 characters, port 1..65535.
+    // "host:port" only: no scheme, no path, no userinfo; host is [A-Za-z0-9.-] labels of at most 63 characters, port 1..65535 in at most 5 digits.
     private static bool TryParseProxyEndpoint(string value, [NotNullWhen(true)] out ProxyEndpoint? endpoint)
     {
         endpoint = null;
         var parts = value.Split(':');
         if (parts.Length != 2
             || !parts[0].Split('.').All(IsValidProxyHostLabel)
+            || parts[1].Length > MaxPortDigits
             || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var port)
             || port is < 1 or > MaxPort)
         {

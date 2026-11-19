@@ -147,6 +147,42 @@ public class PolicyRulesTests
         Assert.Equal(default, mode);
     }
 
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("a1b2c3d4-0000-4000-8000-00000000abcd")]
+    [InlineData("A1B2C3D4-0000-4000-8000-00000000ABCD")]
+    public void TryParseGuid_HyphenatedHex_Parses(string value)
+    {
+        var parsed = PolicyRules.TryParseGuid(value, out var guid);
+
+        Assert.True(parsed);
+        Assert.Equal(Guid.ParseExact(value, "D"), guid);
+    }
+
+    // Guid parsing alone accepts 0x / + component prefixes in a 36-character text; the schema's hex-only pattern does not.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("0x000000-0000-0000-0000-000000000000")]
+    [InlineData("+0000000-0000-0000-0000-000000000000")]
+    [InlineData("00000000-0x00-0000-0000-000000000000")]
+    [InlineData("00000000-0000-0x00-0000-000000000000")]
+    [InlineData("00000000-0000-0000-0x00-000000000000")]
+    [InlineData("00000000-0000-0000-0000-0x0000000000")]
+    [InlineData("00000000-+000-0000-0000-000000000000")]
+    [InlineData("00000000-0000-0000-0000-00000000000g")]
+    [InlineData("{00000000-0000-0000-0000-000000000000}")]
+    [InlineData("00000000000000000000000000000000")]
+    [InlineData(" 00000000-0000-0000-0000-000000000000")]
+    [InlineData("00000000-0000-0000-0000-000000000000 ")]
+    public void TryParseGuid_NotStrictHyphenatedHex_FalseAndDefault(string? value)
+    {
+        var parsed = PolicyRules.TryParseGuid(value, out var guid);
+
+        Assert.False(parsed);
+        Assert.Equal(Guid.Empty, guid);
+    }
+
     [Fact]
     public void TryParseEnum_OtherEnumType_ParsesItsOwnMembers()
     {
