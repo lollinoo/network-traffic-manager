@@ -153,7 +153,7 @@ public class ContractShapeTests
             // IpcOperation deliberately maps unknown strings to Unknown (UNKNOWN_OPERATION)
             if (type != typeof(IpcOperation))
             {
-                foreach (var json in new[] { "\"0\"", "\"1\"", "\"Bogus\"", "\"\"", "\" \"" })
+                foreach (var json in new[] { "true", "\"0\"", "\"1\"", "\"Bogus\"", "\"\"", "\" \"" })
                 {
                     CheckThrows(() => JsonSerializer.Deserialize(json, type), $"{type.Name} reads {json}");
                 }
@@ -176,6 +176,44 @@ public class ContractShapeTests
                 // rejected, as required
             }
         }
+    }
+
+    // only the exact, case-sensitive wire name of one member is accepted: no "A, B" (it can yield an undefined or a substituted value), no case folding, no padding, no C# name where the wire name differs
+    [Fact]
+    public void WireEnums_RejectCombinedCaseFoldedAndPaddedNames()
+    {
+        var offenders = new List<string>();
+        foreach (var type in WireEnums.Where(t => t != typeof(IpcOperation)))
+        {
+            var wireNames = Enum.GetValues(type).Cast<object>()
+                .Select(v => (Value: v, Wire: JsonSerializer.Serialize(v, type).Trim('"')))
+                .ToList();
+
+            foreach (var (value, wire) in wireNames)
+            {
+                var variants = new List<string> { wire.ToLowerInvariant(), wire.ToUpperInvariant(), $" {wire}", $"{wire} ", value.ToString()! };
+                foreach (var other in wireNames.Where(o => !Equals(o.Value, value)).Take(2))
+                {
+                    variants.Add($"{wire}, {other.Wire}");
+                    variants.Add($"{wire},{other.Wire}");
+                }
+
+                foreach (var variant in variants.Where(v => v != wire))
+                {
+                    try
+                    {
+                        var read = JsonSerializer.Deserialize($"\"{variant}\"", type);
+                        offenders.Add($"{type.Name} reads \"{variant}\" as {read}");
+                    }
+                    catch (JsonException)
+                    {
+                        // rejected, as required
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(offenders);
     }
 
     [Fact]
