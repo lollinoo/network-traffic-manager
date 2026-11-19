@@ -21,5 +21,7 @@
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <Company>CompanyX</Company>
     <Product>NetworkTrafficManager</Product>
+    <!-- product version: keep equal to ProductVersion in installer/Ntm.Installer.wixproj (agent, CLI and MSI report the same value) -->
+    <Version>0.1.0</Version>
   </PropertyGroup>
 </Project>

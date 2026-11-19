@@ -1,0 +1,59 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"   # new advisories appear without code changes
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore NetworkTrafficManager.sln
+      - run: dotnet build NetworkTrafficManager.sln -c Release --no-restore -warnaserror
+      - name: Publish (self-contained win-x64, shared folder)
+        shell: pwsh
+        run: |
+          foreach ($p in 'Ntm.Service', 'Ntm.Ui', 'Ntm.Cli') {
+            dotnet publish "src/$p" -c Release -r win-x64 --self-contained -o artifacts/publish
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: MSI (unsigned)
+        run: dotnet build installer/Ntm.Installer.wixproj -c Release
+      - name: Test (Lab tests are Explicit and never run here)
+        shell: pwsh
+        run: |
+          $env:NTM_MSI = "$PWD\installer\bin\Release\NetworkTrafficManager.msi"
+          dotnet test --solution NetworkTrafficManager.sln -c Release --no-build --results-directory TestResults --report-xunit-trx
+      - name: Vulnerability gate
+        shell: pwsh
+        run: |
+          $json = dotnet list NetworkTrafficManager.sln package --vulnerable --include-transitive --format json | Out-String
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet list package failed' }
+          if ($json -match '"vulnerabilities"') { Write-Host $json; throw 'Vulnerable packages found' }
+      - name: SBOM (CycloneDX)
+        run: |
+          dotnet tool restore
+          dotnet tool run dotnet-CycloneDX NetworkTrafficManager.sln -t -F Json -o artifacts/sbom
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ntm-ci
+          path: |
+            TestResults
+            artifacts/sbom
+            installer/bin/Release/*.msi
+          if-no-files-found: warn
