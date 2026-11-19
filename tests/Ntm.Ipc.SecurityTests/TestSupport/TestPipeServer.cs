@@ -62,14 +62,15 @@ internal sealed class TestPipeServer : IAsyncDisposable
         Operation = operation,
     };
 
-    public Task<RawPipeClient> ConnectAsync() => RawPipeClient.ConnectAsync(PipeName, TimeSpan.FromSeconds(3));
+    // Upper bounds only (a failing server still fails the test); generous for slow CI runners.
+    public Task<RawPipeClient> ConnectAsync() => RawPipeClient.ConnectAsync(PipeName, TimeSpan.FromSeconds(10));
 
     // one request on its own connection; the client is closed before returning, which releases the server session
     public async Task<IpcResponse<TData>> CallAsync<TData>(IpcRequest request)
         where TData : class
     {
         await using var client = await ConnectAsync().ConfigureAwait(false);
-        return await client.SendAsync<TData>(request, TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+        return await client.SendAsync<TData>(request, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
     }
 
     public async Task StopAsync()

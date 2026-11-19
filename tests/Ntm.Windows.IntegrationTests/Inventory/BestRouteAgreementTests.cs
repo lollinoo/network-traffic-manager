@@ -73,7 +73,8 @@ public class BestRouteAgreementTests
         Assert.True(disagreements.Count == 0, string.Join(Environment.NewLine, disagreements));
     }
 
-    // 127.0.0.1, each IPv4 default route gateway, the first host of each on-link IPv4 prefix, and 1.1.1.1 when a default route exists.
+    // 127.0.0.1, each IPv4 default route gateway, the first host of each on-link unicast IPv4 prefix, and 1.1.1.1 when a default
+    // route exists. Multicast and broadcast prefixes are skipped: the agent never routes them and GetBestRoute2 reports no interface.
     private static HashSet<IPAddress> Destinations(NetworkSnapshot snapshot)
     {
         var seen = new HashSet<IPAddress> { IPAddress.Loopback };
@@ -89,6 +90,7 @@ public class BestRouteAgreementTests
                 }
             }
             else if (route.NextHop.Equals(IPAddress.Any) && route.Destination.PrefixLength is > 0 and < 31
+                && route.Destination.Network.GetAddressBytes()[0] < 224
                 && FirstHost(route.Destination.Network) is { } host)
             {
                 seen.Add(host);
