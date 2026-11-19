@@ -1,0 +1,174 @@
+<UserControl x:Class="Ntm.Ui.Views.DiagnosticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Ntm.Ui.Resources"
+             KeyboardNavigation.TabNavigation="Local">
+    <UserControl.Resources>
+        <!-- read-only hint shown only while the bound collection is empty -->
+        <Style x:Key="EmptyHint" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,12,0,4" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+        </Style>
+        <Style x:Key="ReadOnlyList" TargetType="ListView">
+            <Setter Property="Height" Value="140" />
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="12">
+            <!-- approved probes (ids come from the service; nothing is typed here) -->
+            <TextBlock Style="{StaticResource SectionHeader}" Margin="0,0,0,4"
+                       Text="{x:Static res:Strings.Diagnostics_ApprovedProbes}" />
+            <TextBlock Text="{x:Static res:Strings.Diagnostics_NoApprovedProbes}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ApprovedProbes.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ListView Style="{StaticResource ReadOnlyList}" TabIndex="0"
+                      ItemsSource="{Binding ApprovedProbes}"
+                      AutomationProperties.Name="{x:Static res:Strings.Diagnostics_ProbesAutomationName}">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_ProbeId}" DisplayMemberBinding="{Binding Id}" Width="220" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_ProbeKind}" DisplayMemberBinding="{Binding KindLabel}" Width="120" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="{x:Static res:Strings.Diagnostics_Run}"
+                        Command="{Binding RunCommand}"
+                        AutomationProperties.Name="{x:Static res:Strings.Diagnostics_Run}"
+                        TabIndex="1" Padding="12,4" />
+                <Button Content="{x:Static res:Strings.Diagnostics_Cancel}"
+                        Command="{Binding RunCancelCommand}"
+                        AutomationProperties.Name="{x:Static res:Strings.Diagnostics_Cancel}"
+                        TabIndex="2" Padding="12,4" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Margin="0,8,0,0" Text="{x:Static res:Strings.Diagnostics_Running}"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Diagnostics_Running}"
+                       AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                       Text="{Binding Error.Text}"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Main_StatusLineAutomationName}"
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <!-- results of the last run, one row per probe, with the service/user context (T21) -->
+            <TextBlock Style="{StaticResource SectionHeader}"
+                       Text="{x:Static res:Strings.Diagnostics_Results}" />
+            <TextBlock Margin="0,0,0,4" TextWrapping="Wrap"
+                       Text="{x:Static res:Strings.Diagnostics_ProbeSymptomNote}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Text="{x:Static res:Strings.Diagnostics_NoResults}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Results.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ListView Style="{StaticResource ReadOnlyList}" TabIndex="3"
+                      ItemsSource="{Binding Results}"
+                      AutomationProperties.Name="{x:Static res:Strings.Diagnostics_ResultsAutomationName}">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_ResultProbe}" DisplayMemberBinding="{Binding ProbeId}" Width="140" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_ResultContext}" DisplayMemberBinding="{Binding ContextLabel}" Width="80" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_ResultOutcome}" DisplayMemberBinding="{Binding OutcomeLabel}" Width="100" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_ResultDuration}" DisplayMemberBinding="{Binding DurationText}" Width="70" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_ResultCode}" DisplayMemberBinding="{Binding CodeMessage}" Width="320" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+
+            <!-- VPN before/after differences (FR-03) -->
+            <TextBlock Style="{StaticResource SectionHeader}"
+                       Text="{x:Static res:Strings.Diagnostics_VpnDiff}" />
+            <TextBlock Text="{x:Static res:Strings.Diagnostics_NoDiff}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding VpnDiff.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ListView Style="{StaticResource ReadOnlyList}" TabIndex="4"
+                      ItemsSource="{Binding VpnDiff}"
+                      AutomationProperties.Name="{x:Static res:Strings.Diagnostics_DiffAutomationName}">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_DiffChange}" DisplayMemberBinding="{Binding ChangeLabel}" Width="100" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_DiffCategory}" DisplayMemberBinding="{Binding SubjectLabel}" Width="100" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_DiffSummary}" DisplayMemberBinding="{Binding Summary}" Width="440" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+
+            <!-- recent service events, newest first -->
+            <TextBlock Style="{StaticResource SectionHeader}"
+                       Text="{x:Static res:Strings.Diagnostics_RecentEvents}" />
+            <TextBlock Text="{x:Static res:Strings.Diagnostics_NoEvents}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding RecentEvents.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ListView Style="{StaticResource ReadOnlyList}" TabIndex="5"
+                      ItemsSource="{Binding RecentEvents}"
+                      AutomationProperties.Name="{x:Static res:Strings.Diagnostics_EventsAutomationName}">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_EventTime}" DisplayMemberBinding="{Binding TimeText}" Width="140" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_EventId}" DisplayMemberBinding="{Binding EventId}" Width="70" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_EventSeverity}" DisplayMemberBinding="{Binding SeverityLabel}" Width="90" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_EventCode}" DisplayMemberBinding="{Binding Code}" Width="160" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_EventSummary}" DisplayMemberBinding="{Binding Summary}" Width="320" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <Button Content="{x:Static res:Strings.Diagnostics_LoadMore}"
+                    Command="{Binding LoadMoreEventsCommand}"
+                    AutomationProperties.Name="{x:Static res:Strings.Diagnostics_LoadMore}"
+                    TabIndex="6" HorizontalAlignment="Left" Padding="12,4" Margin="0,8,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,112 @@
+<UserControl x:Class="Ntm.Ui.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Ntm.Ui.Resources"
+             KeyboardNavigation.TabNavigation="Local">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,12,4"
+                       Text="{x:Static res:Strings.Dashboard_ServiceX}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,4"
+                       Text="{Binding ServiceXText}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Dashboard_ServiceX}"
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,12,4"
+                       Text="{x:Static res:Strings.Dashboard_ServiceY}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,4"
+                       Text="{Binding ServiceYText}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Dashboard_ServiceY}"
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,0,12,4"
+                       Text="{x:Static res:Strings.Dashboard_ProxyX}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,4"
+                       Text="{Binding ProxyXText}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Dashboard_ProxyX}"
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,0,12,0"
+                       Text="{x:Static res:Strings.Dashboard_LastDiagnostics}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="3" Grid.Column="1"
+                       Text="{Binding LastDiagnosticsText}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Dashboard_LastDiagnostics}"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Grid>
+
+        <TextBlock Grid.Row="1" Margin="0,16,0,4"
+                   Text="{x:Static res:Strings.Dashboard_ActiveMessages}"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+
+        <Grid Grid.Row="2">
+            <ListBox ItemsSource="{Binding ActiveMessages}"
+                     TabIndex="0"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="{x:Static res:Strings.Dashboard_MessagesAutomationName}"
+                     AutomationProperties.LiveSetting="Polite">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,2" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.Style>
+                    <Style TargetType="ListBox">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActiveMessages.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListBox.Style>
+            </ListBox>
+            <TextBlock Text="{x:Static res:Strings.Dashboard_NoMessages}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Dashboard_ActiveMessages}"
+                       AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActiveMessages.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </Grid>
+</UserControl>
