@@ -1,0 +1,13 @@
+<Project Sdk="WixToolset.Sdk">
+  <!-- Not in NetworkTrafficManager.sln: consumes publish output (see docs/DEPLOYMENT.md). -->
+  <PropertyGroup>
+    <OutputName>NetworkTrafficManager</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\</PublishDir>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">0.1.0</ProductVersion>
+    <DefineConstants>$(DefineConstants);PublishDir=$(PublishDir);ProductVersion=$(ProductVersion)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" />
+  </ItemGroup>
+</Project>

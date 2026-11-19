@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>CompanyX Network Traffic Manager</displayName>
+  <description>Criteri computer per l'agente Network Traffic Manager.</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED_Windows11">Windows 11 x64</string>
+      <string id="CompanyX">CompanyX</string>
+      <string id="NetworkTrafficManager">Network Traffic Manager</string>
+      <string id="KillSwitch">Forza il kill switch</string>
+      <string id="KillSwitch_Explain">Abilitato: l'agente non esegue alcuna operazione attiva e rimuove solo le route di cui è proprietario, qualunque cosa dica policy.json. Disabilitato o Non configurato: decide policy.json. Non revoca i criteri proxy di Edge e non modifica mai Ivanti.</string>
+      <string id="MaxMode">Modalità operativa massima</string>
+      <string id="MaxMode_Explain">Limite superiore per la modalità richiesta da policy.json. Non configurato equivale a DiagnosticsOnly: le route approvate richiedono sia questo criterio impostato su ApprovedRoutes sia un policy.json valido e approvato.</string>
+      <string id="Mode_DiagnosticsOnly">Solo diagnostica</string>
+      <string id="Mode_ApprovedRoutes">Route approvate (richiede approvazione G0)</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="MaxMode">
+        <dropdownList refId="MaxMode" defaultItem="0">Modalità massima:</dropdownList>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

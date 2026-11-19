@@ -1,0 +1,31 @@
+# INERT REFERENCE, NOT DEPLOYABLE. Replace every documentation value only after G0 (SPEC 8.2).
+# All addresses are RFC 5737 documentation ranges and all names are under .invalid.
+# No ssl_bump: HTTPS is tunnelled with CONNECT, never intercepted.
+
+http_port 3128
+
+acl pilot_clients src 192.0.2.0/24
+acl x_destinations dstdomain .x-service.example.invalid
+acl SSL_ports port 443
+acl CONNECT method CONNECT
+
+# Blocks DNS rebinding and SSRF after name resolution.
+acl blocked_nets dst 127.0.0.0/8 169.254.0.0/16 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.169.254/32 ::1 fc00::/7 fe80::/10
+
+# Kerberos; SPN HTTP/proxy-x.example.invalid@EXAMPLE.INVALID
+auth_param negotiate program /usr/lib/squid/negotiate_kerberos_auth -s HTTP/proxy-x.example.invalid@EXAMPLE.INVALID
+auth_param negotiate children 10
+auth_param negotiate keep_alive on
+acl authenticated proxy_auth REQUIRED
+
+http_access deny !pilot_clients
+http_access deny blocked_nets
+http_access deny CONNECT !SSL_ports
+http_access deny !authenticated
+http_access allow x_destinations
+http_access deny all
+
+# Log no headers or bodies, and strip query strings.
+strip_query_terms on
+logformat ntm %ts.%03tu %>a %Ss/%03>Hs %rm %ru
+access_log /var/log/squid/access.log ntm

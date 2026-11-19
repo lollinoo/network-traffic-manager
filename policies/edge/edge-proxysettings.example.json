@@ -1,0 +1,5 @@
+{
+  "ProxyMode": "fixed_servers",
+  "ProxyServer": "proxy-x.example.invalid:3128",
+  "ProxyBypassList": ""
+}
