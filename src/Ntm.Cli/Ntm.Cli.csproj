@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ntm</AssemblyName>
+    <RootNamespace>Ntm.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ntm.Core\Ntm.Core.csproj" />
+    <ProjectReference Include="..\Ntm.Windows\Ntm.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ntm.Windows.IntegrationTests" />
+  </ItemGroup>
+</Project>
