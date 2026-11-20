@@ -478,6 +478,30 @@ public class MappersTests
     }
 
     [Fact]
+    public void ToDto_FilterInterfaces_AreLeftOutOfTheList()
+    {
+        var wifi = Interface(1, "Wi-Fi", ifType: 71);
+        var filter = Interface(2, "Wi-Fi-QoS Packet Scheduler-0000", ifType: 71) with { FilterInterface = true };
+
+        var dto = SnapshotSummaryMapper.ToDto(Snapshot(wifi, filter), null)!;
+
+        Assert.Equal(["Wi-Fi"], dto.Interfaces.Select(i => i.DisplayName));
+        Assert.False(dto.Truncated);
+    }
+
+    [Fact]
+    public void ToDto_FilterInterfaces_DoNotCountTowardTheCap()
+    {
+        var filters = Enumerable.Range(1, 30).Select(i => Interface(i, $"filter{i}") with { FilterInterface = true });
+        var real = Enumerable.Range(31, 64).Select(i => Interface(i, $"if{i}"));
+
+        var dto = SnapshotSummaryMapper.ToDto(Snapshot([.. filters, .. real]), null)!;
+
+        Assert.Equal(64, dto.Interfaces.Count);
+        Assert.False(dto.Truncated);
+    }
+
+    [Fact]
     public void ToDto_MoreThan16ValuesPerList_AreCappedAndTruncated()
     {
         var many = Enumerable.Range(1, 20).Select(i => $"10.{i}.0.1").ToArray();

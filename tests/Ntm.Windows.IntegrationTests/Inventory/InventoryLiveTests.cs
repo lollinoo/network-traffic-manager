@@ -130,6 +130,20 @@ public class InventoryLiveTests
     }
 
     [Fact]
+    public async Task CaptureAsync_Live_FilterFlagsCapturedAndFiltersCarryNoIp()
+    {
+        var snapshot = await CaptureAsync();
+
+        Assert.DoesNotContain(snapshot.CaptureErrors, e => e.StartsWith("FILTER_FLAGS_UNAVAILABLE", StringComparison.Ordinal));
+        Assert.All(snapshot.Interfaces.Where(i => i.FilterInterface), i =>
+        {
+            Assert.Null(i.Ipv4);
+            Assert.Null(i.Ipv6);
+            Assert.Empty(i.Addresses);
+        });
+    }
+
+    [Fact]
     public async Task CaptureAsync_TwiceOnAStableMachine_ComparesAsEqual()
     {
         var first = await CaptureAsync();
