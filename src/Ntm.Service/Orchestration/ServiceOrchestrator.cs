@@ -152,6 +152,7 @@ internal sealed class ServiceOrchestrator : BackgroundService
         _machine = new ServiceStateMachine(time);
         _tracker = new VpnStateTracker(time, options.VpnConfirmDelay);
         _confirmTimer = time.CreateTimer(_ => inbox.Post(TriggerKind.VpnConfirm), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _probeResults.RunCompleted += OnProbeRunCompleted;
     }
 
     private bool Degraded => _degraded || _ipcAudit.ListenerSquatted;
@@ -195,6 +196,7 @@ internal sealed class ServiceOrchestrator : BackgroundService
 
     public override void Dispose()
     {
+        _probeResults.RunCompleted -= OnProbeRunCompleted;
         _confirmTimer.Dispose();
         base.Dispose();
     }
@@ -253,11 +255,25 @@ internal sealed class ServiceOrchestrator : BackgroundService
         }
     }
 
+    private void OnProbeRunCompleted() => _inbox.Post(TriggerKind.ProbesCompleted);
+
     private async Task EvaluateCoreAsync(TriggerBatch batch, CancellationToken ct)
     {
         var kinds = batch.Kinds & ~BarrierKind;
         if (kinds == TriggerKind.None)
         {
+            return;
+        }
+
+        // A probe run ended and nothing else happened: publish the status again with its results (LastDiagnostics, the probe-derived
+        // codes) and leave the policy, the snapshot and the routes alone. Before the first evaluation there is nothing to publish.
+        if (kinds == TriggerKind.ProbesCompleted)
+        {
+            if (_machine.Current != ServiceState.Starting)
+            {
+                Publish();
+            }
+
             return;
         }
 

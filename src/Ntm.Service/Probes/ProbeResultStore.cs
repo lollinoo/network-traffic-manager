@@ -64,12 +64,23 @@ internal sealed class ProbeResultStore
         }
     }
 
+    // Raised after a run that is still in a slot has been closed, outside the lock. The status is published by the orchestrator only,
+    // so it subscribes and republishes; without this a run that ends between two evaluations stays invisible to GetStatus.
+    public event Action? RunCompleted;
+
     public void Complete(string runId, DateTimeOffset completedUtc)
     {
+        bool closed;
         lock (_sync)
         {
+            closed = _manual?.RunId == runId || _periodic?.RunId == runId;
             _manual = Close(_manual, runId, completedUtc);
             _periodic = Close(_periodic, runId, completedUtc);
+        }
+
+        if (closed)
+        {
+            RunCompleted?.Invoke();
         }
     }
 
