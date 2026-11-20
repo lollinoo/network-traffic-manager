@@ -590,7 +590,7 @@ public sealed class AuditEdgeTests : IDisposable
     }
 
     [Fact]
-    public void Write_IpcDeniedFlood_OneRecordPerSidPerMinuteWithSuppressedCountOnNext()
+    public void Write_IpcDeniedFlood_OneRecordPerSidPerMinuteWithSuppressedCountAtWindowEnd()
     {
         var p = NewPipeline();
         var adapter = new IpcAuditAdapter(p.Log);
@@ -606,14 +606,17 @@ public sealed class AuditEdgeTests : IDisposable
         Assert.Single(p.Memory.Records);
         Assert.Single(_eventLog);
 
+        // window end: the latest of the 100 suppressed attempts is written, carrying the 99 others
         _time.Advance(TimeSpan.FromSeconds(1));
-        adapter.Record(denied);
-
         Assert.Equal(2, p.Memory.Records.Count);
-        Assert.Equal(100, p.Memory.Records[1].Suppressed);
+        Assert.Equal(99, p.Memory.Records[1].Suppressed);
         Assert.Equal([1L, 2L], p.Memory.Records.Select(r => r.Sequence));
         Assert.Equal(2, _eventLog.Count);
-        Assert.Contains("suppressed=100", _eventLog[1].Message, StringComparison.Ordinal);
+        Assert.Contains("suppressed=99", _eventLog[1].Message, StringComparison.Ordinal);
+
+        // a new window started with that record: the next attempt is suppressed again
+        adapter.Record(denied);
+        Assert.Equal(2, p.Memory.Records.Count);
     }
 
     [Fact]

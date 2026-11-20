@@ -125,8 +125,67 @@ public sealed class AuditLogTests
         Assert.Null(Record.Exception(() => log.Write(Entry())));
     }
 
+    private static AuditEntry NetworkChanged(int generation) =>
+        new(AuditEventId.NetworkOrVpnChanged, AuditSeverity.Information, "NETWORK_CHANGED", "CORR" + generation,
+            new Dictionary<string, string> { ["networkGeneration"] = generation.ToString(System.Globalization.CultureInfo.InvariantCulture) }, "net");
+
     [Fact]
-    public void Write_RepetitiveEvents_SuppressedThenCountedOnNextRecord()
+    public void Write_BurstThenSilence_LatestSuppressedRecordIsWrittenAtTheWindowEnd()
+    {
+        // Without this the final network state of a burst never reaches any sink when no later change follows.
+        var log = Create();
+        var start = _time.GetUtcNow();
+        log.Write(NetworkChanged(1));
+        _time.Advance(TimeSpan.FromSeconds(5));
+        log.Write(NetworkChanged(2));
+        _time.Advance(TimeSpan.FromSeconds(5));
+        log.Write(NetworkChanged(3));
+        var lastSeen = _time.GetUtcNow();
+        _scope = new AuditScope("policy-1", 8, "Blocked");
+        Assert.Single(_sink.Records);
+
+        _time.Advance(TimeSpan.FromSeconds(49));
+        Assert.Single(_sink.Records);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(2, _sink.Records.Count);
+        var flushed = _sink.Records[1];
+        Assert.Equal("3", flushed.Context["networkGeneration"]);
+        Assert.Equal("CORR3", flushed.CorrelationId);
+        Assert.Equal(lastSeen, flushed.Utc);
+        Assert.Equal(start + TimeSpan.FromSeconds(60), _time.GetUtcNow());
+        Assert.Equal(1, flushed.Suppressed);
+        Assert.Equal(2, flushed.Sequence);
+        Assert.Equal(7, flushed.PolicyRevision);
+        Assert.Equal("Monitoring", flushed.State);
+    }
+
+    [Fact]
+    public void Write_SingleRecordWithoutRepeats_NothingIsFlushedLater()
+    {
+        var log = Create();
+        log.Write(NetworkChanged(1));
+
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        Assert.Single(_sink.Records);
+    }
+
+    [Fact]
+    public void Dispose_PendingFlush_IsCancelled()
+    {
+        var log = Create();
+        log.Write(NetworkChanged(1));
+        log.Write(NetworkChanged(2));
+
+        log.Dispose();
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Single(_sink.Records);
+    }
+
+    [Fact]
+    public void Write_RepetitiveEvents_SuppressedThenLatestWrittenAtWindowEndWithTheOthersCounted()
     {
         var log = Create();
         var entry = Entry(code: "ROUTE_CONFLICT", rateKey: "ex-1") with { EventId = AuditEventId.ConflictSuspended };
@@ -136,13 +195,19 @@ public sealed class AuditLogTests
         log.Write(entry);
         Assert.Single(_sink.Records);
 
+        // window end: the latest suppressed entry is written, the other one is counted
         _time.Advance(TimeSpan.FromMinutes(15));
-        log.Write(entry);
-
         Assert.Equal(2, _sink.Records.Count);
         Assert.Equal(0, _sink.Records[0].Suppressed);
-        Assert.Equal(2, _sink.Records[1].Suppressed);
+        Assert.Equal(1, _sink.Records[1].Suppressed);
         Assert.Equal([1L, 2L], _sink.Records.Select(r => r.Sequence));
+
+        // the flushed record opened a new window: at most one record per window still holds
+        log.Write(entry);
+        Assert.Equal(2, _sink.Records.Count);
+        _time.Advance(TimeSpan.FromMinutes(15));
+        Assert.Equal(3, _sink.Records.Count);
+        Assert.Equal(0, _sink.Records[2].Suppressed);
     }
 
     [Fact]
