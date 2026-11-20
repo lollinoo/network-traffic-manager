@@ -21,7 +21,8 @@
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <Company>CompanyX</Company>
     <Product>NetworkTrafficManager</Product>
-    <!-- product version: keep equal to ProductVersion in installer/Ntm.Installer.wixproj (agent, CLI and MSI report the same value) -->
-    <Version>0.1.0</Version>
+    <!-- product version: the single source for agent, CLI and MSI (installer/Ntm.Installer.wixproj reads it as ProductVersion).
+         Bump it for every MSI handed out: MajorUpgrade only replaces an installed package that has a lower version. -->
+    <Version>0.1.1</Version>
   </PropertyGroup>
 </Project>

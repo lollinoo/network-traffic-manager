@@ -3,6 +3,7 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using System.Xml.Linq;
 using WixToolset.Dtf.WindowsInstaller;
 using Record = WixToolset.Dtf.WindowsInstaller.Record;
 
@@ -118,6 +119,27 @@ public class MsiTests
     }
 
     [Fact]
+    public void Product_version_is_the_repository_version()
+    {
+        // Directory.Build.props is the single source: agent, CLI and MSI must report the same version, and a new build must carry
+        // a new version or MajorUpgrade treats it as a second product instead of an upgrade.
+        using var db = OpenMsi();
+
+        Assert.Equal(RepositoryVersion(), Property(db, "ProductVersion"));
+    }
+
+    [Fact]
+    public void Wixproj_takes_its_default_version_from_the_repository()
+    {
+        // Static guard for builds without NTM_MSI: no hand-copied version literal that can drift from Directory.Build.props.
+        var wixproj = XDocument.Load(RepoPaths.Combine("installer", "Ntm.Installer.wixproj"));
+
+        var productVersion = Assert.Single(wixproj.Descendants("ProductVersion"));
+        Assert.Equal("$(Version)", productVersion.Value);
+        Assert.Equal("'$(ProductVersion)' == ''", (string?)productVersion.Attribute("Condition"));
+    }
+
+    [Fact]
     public void No_elevation_properties()
     {
         using var db = OpenMsi();
@@ -136,6 +158,12 @@ public class MsiTests
         var hash = SHA1.HashData(Encoding.Unicode.GetBytes(serviceName.ToUpperInvariant()));
         var subAuthorities = Enumerable.Range(0, 5).Select(i => BitConverter.ToUInt32(hash, i * 4));
         return new SecurityIdentifier("S-1-5-80-" + string.Join('-', subAuthorities));
+    }
+
+    private static string RepositoryVersion()
+    {
+        var props = XDocument.Load(RepoPaths.Combine("Directory.Build.props"));
+        return Assert.Single(props.Descendants("Version")).Value;
     }
 
     private static Database OpenMsi()
