@@ -5,3 +5,5 @@ TestResults/
 .vs/
 *.user
 *_wpftmp.csproj
+# diagnostic reports exported from the UI (sanitised, but they still describe a real machine)
+ntm-report-*.json
