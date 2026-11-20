@@ -23,6 +23,6 @@
     <Product>NetworkTrafficManager</Product>
     <!-- product version: the single source for agent, CLI and MSI (installer/Ntm.Installer.wixproj reads it as ProductVersion).
          Bump it for every MSI handed out: MajorUpgrade only replaces an installed package that has a lower version. -->
-    <Version>0.1.3</Version>
+    <Version>0.1.4</Version>
   </PropertyGroup>
 </Project>
