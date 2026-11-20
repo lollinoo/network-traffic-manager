@@ -12,4 +12,7 @@ internal enum TriggerKind
     Suspended = 32,
     VpnConfirm = 64,
     Expiry = 128,
+
+    // A probe run ended: only the status is published again (no policy read, capture or route cycle).
+    ProbesCompleted = 256,
 }
