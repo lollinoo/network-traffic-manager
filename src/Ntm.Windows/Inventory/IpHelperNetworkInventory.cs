@@ -32,6 +32,19 @@ public sealed class IpHelperNetworkInventory(TimeProvider time) : INetworkInvent
         var adapters = AdapterReader.Read();
         complete &= Failed(adapters.Status, "ADAPTERS_FAILED", errors);
 
+        // Only enriches the interfaces (filter modules become diff noise): a failure is reported but leaves the snapshot complete.
+        ct.ThrowIfCancellationRequested();
+        var ifRows = IfRowReader.Read();
+        HashSet<ulong>? filterLuids = null;
+        if (ifRows.Status == Win32Error.Success)
+        {
+            filterLuids = [.. ifRows.Rows.Where(r => r.FilterInterface).Select(r => r.Luid)];
+        }
+        else
+        {
+            errors.Add(string.Create(CultureInfo.InvariantCulture, $"FILTER_FLAGS_UNAVAILABLE:{ifRows.Status}"));
+        }
+
         ct.ThrowIfCancellationRequested();
         var ipv4 = InterfaceTableReader.Read(SockAddr.AfInet);
         complete &= Failed(ipv4.Status, "IFTABLE_FAILED:IPV4", errors);
@@ -63,7 +76,7 @@ public sealed class IpHelperNetworkInventory(TimeProvider time) : INetworkInvent
 
         return new NetworkSnapshot(
             NetworkSnapshot.CurrentSchemaVersion, captured, options.Context, complete, errors,
-            SnapshotMapper.MapInterfaces(adapters.Adapters, ipv4.Rows, ipv6.Rows, categories), routes,
+            SnapshotMapper.MapInterfaces(adapters.Adapters, ipv4.Rows, ipv6.Rows, categories, filterLuids), routes,
             SnapshotMapper.MapSearchSuffixes(adapters.Adapters), nrpt, services, events);
     }
 

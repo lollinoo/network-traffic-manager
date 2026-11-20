@@ -78,6 +78,48 @@ internal struct MIB_IPINTERFACE_TABLE
     public uint NumEntries;
 }
 
+// The inventory reads only identity, Type and InterfaceAndOperStatusFlags; the rest is declared to keep the 1352-byte stride.
+[StructLayout(LayoutKind.Sequential)]
+internal struct MIB_IF_ROW2
+{
+    public ulong InterfaceLuid;
+    public uint InterfaceIndex;
+    public Guid InterfaceGuid;
+    public WChars257 Alias;
+    public WChars257 Description;
+    public uint PhysicalAddressLength;
+    public Bytes32 PhysicalAddress;
+    public Bytes32 PermanentPhysicalAddress;
+    public uint Mtu;
+    public uint Type;
+    public int TunnelType;
+    public int MediaType;
+    public int PhysicalMediumType;
+    public int AccessType;
+    public int DirectionType;
+
+    // BOOLEAN bit field: HardwareInterface, FilterInterface, ConnectorPresent, NotAuthenticated, NotMediaConnected, Paused,
+    // LowPower, EndPointInterface (bit 0 to 7).
+    public byte InterfaceAndOperStatusFlags;
+    public int OperStatus;
+    public int AdminStatus;
+    public int MediaConnectState;
+    public Guid NetworkGuid;
+    public int ConnectionType;
+    public ulong TransmitLinkSpeed;
+    public ulong ReceiveLinkSpeed;
+
+    // InOctets ... OutQLen: eighteen ULONG64 statistics, never read.
+    public UInt64s18 Counters;
+}
+
+// Header only, same shape as MIB_IPFORWARD_TABLE2: rows start at IpHlpApi.TableRowsOffset.
+[StructLayout(LayoutKind.Sequential)]
+internal struct MIB_IF_TABLE2
+{
+    public uint NumEntries;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 internal unsafe struct IP_ADAPTER_UNICAST_ADDRESS
 {
@@ -166,6 +208,11 @@ internal static unsafe partial class IpHlpApi
     internal static MIB_IPFORWARD_ROW2* Rows(MIB_IPFORWARD_TABLE2* table) => (MIB_IPFORWARD_ROW2*)((byte*)table + TableRowsOffset);
 
     internal static MIB_IPINTERFACE_ROW* Rows(MIB_IPINTERFACE_TABLE* table) => (MIB_IPINTERFACE_ROW*)((byte*)table + TableRowsOffset);
+
+    // MIB_IF_ROW2.InterfaceAndOperStatusFlags bit used by the inventory.
+    internal const byte IfFlagFilterInterface = 0x2;
+
+    internal static MIB_IF_ROW2* Rows(MIB_IF_TABLE2* table) => (MIB_IF_ROW2*)((byte*)table + TableRowsOffset);
 
     // The suffix text of an IP_ADAPTER_DNS_SUFFIX node (null-terminated UTF-16 placed right after the Next pointer).
     internal static string SuffixString(IP_ADAPTER_DNS_SUFFIX* node) => new((char*)(node + 1));

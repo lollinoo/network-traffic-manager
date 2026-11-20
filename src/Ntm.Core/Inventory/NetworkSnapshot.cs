@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Serialization;
 using Ntm.Core.Net;
 
 namespace Ntm.Core.Inventory;
@@ -20,11 +21,15 @@ public sealed record InterfaceAddress(IPAddress Address, int PrefixLength);
 // A null IpFamilyState on the interface means the family is off.
 public sealed record IpFamilyState(bool Connected, uint Metric, bool DisableDefaultRoutes);
 
+// FilterInterface is MIB_IF_ROW2 InterfaceAndOperStatusFlags.FilterInterface: an NDIS filter module (QoS Packet Scheduler,
+// WFP, Npcap, ...) bound to another adapter. Optional and written only when true, so snapshot files written before it existed
+// still read (as false) and snapshots without filters keep their JSON and fingerprint.
 public sealed record NetworkInterfaceInfo(
     Guid Id, ulong Luid, uint IfIndex, string FriendlyName, string Description, uint IfType, uint TunnelType,
     OperStatus OperStatus, IpFamilyState? Ipv4, IpFamilyState? Ipv6,
     IReadOnlyList<InterfaceAddress> Addresses, IReadOnlyList<IPAddress> Gateways,
-    IReadOnlyList<IPAddress> DnsServers, string DnsSuffix, NetworkCategory? Category);
+    IReadOnlyList<IPAddress> DnsServers, string DnsSuffix, NetworkCategory? Category,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool FilterInterface = false);
 
 // Protocol and Origin are raw MIB values.
 public sealed record RouteEntry(

@@ -32,9 +32,12 @@ internal static partial class SnapshotSummaryMapper
             return null;
         }
 
-        var truncated = snapshot.Interfaces.Count > MaxInterfaces;
+        // NDIS filter modules (QoS, WFP, Npcap, ...) carry no IP and repeat their adapter's state: listing them only crowds the
+        // dashboard and the cap.
+        var listed = snapshot.Interfaces.Where(i => !i.FilterInterface).ToList();
+        var truncated = listed.Count > MaxInterfaces;
         var interfaces = new List<InterfaceSummaryDto>();
-        foreach (var info in snapshot.Interfaces.Take(MaxInterfaces))
+        foreach (var info in listed.Take(MaxInterfaces))
         {
             interfaces.Add(Interface(snapshot, info, vpnInterfaceIds, ref truncated));
         }

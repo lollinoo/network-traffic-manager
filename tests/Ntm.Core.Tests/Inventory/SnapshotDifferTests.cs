@@ -232,6 +232,35 @@ public class SnapshotDifferTests
         Assert.False(diff.HasSignificantChanges);
     }
 
+    // An NDIS filter module (QoS Packet Scheduler, WFP, Npcap, ...) bound to the adapter: no IP, follows its parent's state.
+    private static SnapshotBuilder WithFilter(SnapshotBuilder builder, OperStatus status = OperStatus.Up) => builder
+        .Interface("Ethernet-QoS Packet Scheduler-0000").Edit(i => i with { Ipv4 = null }).Filter().Status(status);
+
+    [Fact]
+    public void Compare_FilterInterfaceGoesDown_TaggedNoise()
+    {
+        var before = WithFilter(Physical()).Build();
+        var after = WithFilter(Physical(), OperStatus.Down).Build();
+
+        var diff = SnapshotDiffer.Compare(before, after);
+
+        var change = Assert.Single(diff.Changes);
+        Assert.Equal(DiffArea.Interface, change.Area);
+        Assert.Equal(new FieldChange("operStatus", "Up", "Down"), Assert.Single(change.Fields));
+        Assert.Equal(DiffTag.Noise, change.Tag);
+        Assert.False(diff.HasSignificantChanges);
+    }
+
+    [Fact]
+    public void Compare_FilterInterfaceAdded_TaggedNoise()
+    {
+        var diff = SnapshotDiffer.Compare(Physical().Build(), WithFilter(Physical()).Build());
+
+        var added = Assert.Single(diff.Changes);
+        Assert.Equal(ChangeKind.Added, added.Kind);
+        Assert.Equal(DiffTag.Noise, added.Tag);
+    }
+
     [Fact]
     public void Compare_NewOrdinaryRoute_NotNoise()
     {

@@ -22,6 +22,10 @@ internal static unsafe partial class IpHlpApi
     [LibraryImport(Lib)]
     internal static partial uint GetIpInterfaceTable(ushort family, out MIB_IPINTERFACE_TABLE* table);
 
+    // Every interface, filter modules included. The returned table must be released with FreeMibTable.
+    [LibraryImport(Lib)]
+    internal static partial uint GetIfTable2(out MIB_IF_TABLE2* table);
+
     [LibraryImport(Lib)]
     internal static partial void FreeMibTable(void* memory);
 

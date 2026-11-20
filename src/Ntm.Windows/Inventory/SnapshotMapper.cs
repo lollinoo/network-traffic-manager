@@ -21,12 +21,14 @@ internal static class SnapshotMapper
     };
 
     // A family the adapter does not have is null. Interface-table values win; without a row the adapter metric is used and the
-    // family counts as not connected.
+    // family counts as not connected. filterLuids are the LUIDs GetIfTable2 flags as filter modules; null means not captured,
+    // so no interface is marked (the diff then reports filters like any other interface).
     internal static IReadOnlyList<NetworkInterfaceInfo> MapInterfaces(
         IReadOnlyList<AdapterRecord> adapters,
         IReadOnlyDictionary<ulong, IpFamilyState> ipv4Rows,
         IReadOnlyDictionary<ulong, IpFamilyState> ipv6Rows,
-        IReadOnlyDictionary<Guid, NetworkCategory>? categories)
+        IReadOnlyDictionary<Guid, NetworkCategory>? categories,
+        IReadOnlySet<ulong>? filterLuids = null)
     {
         ArgumentNullException.ThrowIfNull(adapters);
         ArgumentNullException.ThrowIfNull(ipv4Rows);
@@ -39,7 +41,8 @@ internal static class SnapshotMapper
                 FamilyState(a.Ipv4Enabled, ipv4Rows, a.Luid, a.Ipv4Metric),
                 FamilyState(a.Ipv6Enabled, ipv6Rows, a.Luid, a.Ipv6Metric),
                 a.Addresses, a.Gateways, a.DnsServers, a.DnsSuffix,
-                categories is not null && categories.TryGetValue(a.Id, out var category) ? category : null)),
+                categories is not null && categories.TryGetValue(a.Id, out var category) ? category : null,
+                filterLuids?.Contains(a.Luid) ?? false)),
         ];
     }
 

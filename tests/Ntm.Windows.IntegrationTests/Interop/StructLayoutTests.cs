@@ -19,6 +19,10 @@ public class StructLayoutTests
     [InlineData(typeof(Bytes16), 16)]
     [InlineData(typeof(UInts16), 64)]
     [InlineData(typeof(Bytes130), 130)]
+    [InlineData(typeof(MIB_IF_ROW2), 1352)]
+    [InlineData(typeof(WChars257), 514)]
+    [InlineData(typeof(Bytes32), 32)]
+    [InlineData(typeof(UInt64s18), 144)]
     public void SizeOf_NativeStruct_MatchesWindowsSdk(Type type, int expected)
     {
         Assert.Equal(expected, SizeOf(type));
@@ -85,12 +89,45 @@ public class StructLayoutTests
         Assert.Equal(expected, (int)Marshal.OffsetOf<SOCKADDR_INET>(field));
     }
 
+    [Theory]
+    [InlineData(nameof(MIB_IF_ROW2.InterfaceLuid), 0)]
+    [InlineData(nameof(MIB_IF_ROW2.InterfaceIndex), 8)]
+    [InlineData(nameof(MIB_IF_ROW2.InterfaceGuid), 12)]
+    [InlineData(nameof(MIB_IF_ROW2.Alias), 28)]
+    [InlineData(nameof(MIB_IF_ROW2.Description), 542)]
+    [InlineData(nameof(MIB_IF_ROW2.PhysicalAddressLength), 1056)]
+    [InlineData(nameof(MIB_IF_ROW2.PhysicalAddress), 1060)]
+    [InlineData(nameof(MIB_IF_ROW2.PermanentPhysicalAddress), 1092)]
+    [InlineData(nameof(MIB_IF_ROW2.Mtu), 1124)]
+    [InlineData(nameof(MIB_IF_ROW2.Type), 1128)]
+    [InlineData(nameof(MIB_IF_ROW2.TunnelType), 1132)]
+    [InlineData(nameof(MIB_IF_ROW2.DirectionType), 1148)]
+    [InlineData(nameof(MIB_IF_ROW2.InterfaceAndOperStatusFlags), 1152)]
+    [InlineData(nameof(MIB_IF_ROW2.OperStatus), 1156)]
+    [InlineData(nameof(MIB_IF_ROW2.NetworkGuid), 1168)]
+    [InlineData(nameof(MIB_IF_ROW2.ConnectionType), 1184)]
+    [InlineData(nameof(MIB_IF_ROW2.TransmitLinkSpeed), 1192)]
+    [InlineData(nameof(MIB_IF_ROW2.ReceiveLinkSpeed), 1200)]
+    [InlineData(nameof(MIB_IF_ROW2.Counters), 1208)]
+    public void OffsetOf_MibIfRow2_MatchesWindowsSdk(string field, int expected)
+    {
+        Assert.Equal(expected, (int)Marshal.OffsetOf<MIB_IF_ROW2>(field));
+    }
+
+    [Fact]
+    public void IfFlagFilterInterface_IsSecondBitOfInterfaceAndOperStatusFlags()
+    {
+        // struct { BOOLEAN HardwareInterface : 1; BOOLEAN FilterInterface : 1; ... } in netioapi.h
+        Assert.Equal(0x2, IpHlpApi.IfFlagFilterInterface);
+    }
+
     [Fact]
     public void RowsOffset_TableHeaders_IsEight()
     {
         Assert.Equal(8, IpHlpApi.TableRowsOffset);
         Assert.Equal(4, Unsafe.SizeOf<MIB_IPFORWARD_TABLE2>());
         Assert.Equal(4, Unsafe.SizeOf<MIB_IPINTERFACE_TABLE>());
+        Assert.Equal(4, Unsafe.SizeOf<MIB_IF_TABLE2>());
     }
 
     [Fact]

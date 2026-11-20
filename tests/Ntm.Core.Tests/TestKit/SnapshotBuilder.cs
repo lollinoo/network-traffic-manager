@@ -88,6 +88,9 @@ public sealed class SnapshotBuilder
 
     public SnapshotBuilder Status(OperStatus status) => Edit(i => i with { OperStatus = status });
 
+    // Marks the current interface as an NDIS filter module (MIB_IF_ROW2 FilterInterface).
+    public SnapshotBuilder Filter() => Edit(i => i with { FilterInterface = true });
+
     // "10.20.0.5/24": host bits are allowed because this is an interface address, not a prefix.
     public SnapshotBuilder Address(string addressWithPrefix)
     {

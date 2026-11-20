@@ -147,7 +147,7 @@ public static class SnapshotDiffer
         _ => throw new ArgumentOutOfRangeException(nameof(area), area, null),
     };
 
-    private static (string, Row) InterfaceRow(NetworkInterfaceInfo i) => ($"if:{i.Id}", new Row(i, IsLoopback(i),
+    private static (string, Row) InterfaceRow(NetworkInterfaceInfo i) => ($"if:{i.Id}", new Row(i, IsNoiseInterface(i),
     [
         ("operStatus", i.OperStatus.ToString()),
         ("ifType", Num(i.IfType)),
@@ -161,13 +161,13 @@ public static class SnapshotDiffer
 
     // An address has no value beyond its key: a changed prefix length is a different key, so it is Removed plus Added.
     private static IEnumerable<(string, Row)> AddressRows(NetworkInterfaceInfo i) => i.Addresses.Select(a =>
-        ($"addr:{i.Id}:{Ip(a.Address)}/{Num(a.PrefixLength)}", new Row(i, IsLoopback(i) || IPAddress.IsLoopback(a.Address), [])));
+        ($"addr:{i.Id}:{Ip(a.Address)}/{Num(a.PrefixLength)}", new Row(i, IsNoiseInterface(i) || IPAddress.IsLoopback(a.Address), [])));
 
     private static (string, Row) RouteRow(NetworkSnapshot snapshot, RouteEntry r)
     {
         var iface = snapshot.InterfaceByLuid(r.InterfaceLuid);
         var owner = iface is null ? $"luid:{r.InterfaceLuid}" : iface.Id.ToString();
-        var noise = r.Loopback || NoisePrefixes.Any(p => p.Contains(r.Destination)) || IsLocalSelfRoute(r) || (iface is not null && IsLoopback(iface));
+        var noise = r.Loopback || NoisePrefixes.Any(p => p.Contains(r.Destination)) || IsLocalSelfRoute(r) || (iface is not null && IsNoiseInterface(iface));
 
         // The age is excluded on purpose: it grows with every capture.
         return ($"route:{r.Destination}:{Ip(r.NextHop)}:{owner}", new Row(iface, noise,
@@ -185,7 +185,7 @@ public static class SnapshotDiffer
     {
         foreach (var i in snapshot.Interfaces.Where(i => i.DnsServers.Count > 0 || i.DnsSuffix.Length > 0))
         {
-            yield return ($"dns:{i.Id}", new Row(i, IsLoopback(i), [("servers", Join(i.DnsServers)), ("suffix", i.DnsSuffix)]));
+            yield return ($"dns:{i.Id}", new Row(i, IsNoiseInterface(i), [("servers", Join(i.DnsServers)), ("suffix", i.DnsSuffix)]));
         }
 
         if (snapshot.DnsSearchSuffixes.Count > 0)
@@ -211,7 +211,9 @@ public static class SnapshotDiffer
         }
     }
 
-    private static bool IsLoopback(NetworkInterfaceInfo i) => i.IfType == SoftwareLoopbackIfType;
+    // Loopback, or an NDIS filter module: a filter carries no IP and only mirrors the state of the adapter it is bound to,
+    // which the diff already reports.
+    private static bool IsNoiseInterface(NetworkInterfaceInfo i) => i.IfType == SoftwareLoopbackIfType || i.FilterInterface;
 
     // The host route the stack adds for each of its own addresses.
     private static bool IsLocalSelfRoute(RouteEntry r) =>

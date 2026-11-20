@@ -472,6 +472,26 @@ public class InventoryInvariantTests
     }
 
     [Fact]
+    public void MapInterfaces_FilterLuids_MarksOnlyTheListedLuidNotAnIfIndex()
+    {
+        // LUID 20 is a filter; LUID 30 has IfIndex 20, which must not be confused with it.
+        var filter = Adapter(luid: 20, ifIndex: 4, v4: false, v6: false);
+        var parent = Adapter(luid: 30, ifIndex: 20);
+
+        var mapped = SnapshotMapper.MapInterfaces([filter, parent], NoRows, NoRows, null, new HashSet<ulong> { 20 });
+
+        Assert.Equal([true, false], mapped.Select(m => m.FilterInterface));
+    }
+
+    [Fact]
+    public void MapInterfaces_FilterLuidsNotCaptured_NoInterfaceIsAFilter()
+    {
+        var mapped = SnapshotMapper.MapInterfaces([Adapter(luid: 1), Adapter(luid: 2)], NoRows, NoRows, null, null);
+
+        Assert.All(mapped, m => Assert.False(m.FilterInterface));
+    }
+
+    [Fact]
     public void MapInterfaces_PreservesFieldsVerbatim()
     {
         var gateway = IPAddress.Parse("192.168.1.1");

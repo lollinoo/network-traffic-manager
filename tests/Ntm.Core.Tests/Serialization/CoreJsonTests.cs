@@ -197,6 +197,39 @@ public class CoreJsonTests
     }
 
     [Fact]
+    public void SerializeSnapshot_OrdinaryInterface_OmitsFilterInterface()
+    {
+        // Written only when true: snapshots without filters keep the same JSON (and fingerprint) as before the field existed.
+        var root = SampleJson();
+
+        Assert.False(root["interfaces"]![0]!.AsObject().ContainsKey("filterInterface"));
+    }
+
+    [Fact]
+    public void DeserializeSnapshot_FilterInterface_RoundTrips()
+    {
+        var original = new SnapshotBuilder().Interface("Ethernet").Interface("Ethernet-QoS Packet Scheduler-0000").Filter().Build();
+
+        var json = CoreJson.SerializeSnapshot(original);
+        var restored = CoreJson.DeserializeSnapshot(Encoding.UTF8.GetBytes(json));
+
+        Assert.True((bool)JsonNode.Parse(json)!["interfaces"]![1]!["filterInterface"]!);
+        Assert.Equal([false, true], restored.Interfaces.Select(i => i.FilterInterface));
+    }
+
+    [Fact]
+    public void DeserializeSnapshot_FilterInterfaceMissing_ReadsAsFalse()
+    {
+        // A snapshot file saved before the field existed.
+        var root = SampleJson();
+        Assert.False(root["interfaces"]![0]!.AsObject().ContainsKey("filterInterface"));
+
+        var snapshot = CoreJson.DeserializeSnapshot(Utf8(root));
+
+        Assert.All(snapshot.Interfaces, i => Assert.False(i.FilterInterface));
+    }
+
+    [Fact]
     public void DeserializeSnapshot_NotJson_ThrowsJsonException()
     {
         Assert.Throws<JsonException>(() => CoreJson.DeserializeSnapshot("not json"u8));
