@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security;
+using System.ServiceProcess;
 using Ntm.Service.Audit;
 
 namespace Ntm.Service.Tests.Audit;
@@ -287,8 +288,13 @@ public sealed class EventLogSinkTests
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void IsSourceRegistered_NetworkTrafficManagerSourceAbsentOnThisMachine_ReturnsFalse()
+    public void IsSourceRegistered_RealMachine_MatchesWhetherTheMsiServiceIsInstalled()
     {
-        Assert.False(EventLogSink.IsSourceRegistered());
+        // The MSI registers the event source and the service in the same component, so the service is an independent
+        // witness: false on a clean build or CI machine, true where the product is installed.
+        var serviceInstalled = ServiceController.GetServices().Any(s =>
+            string.Equals(s.ServiceName, "NetworkTrafficManager", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Equal(serviceInstalled, EventLogSink.IsSourceRegistered());
     }
 }
