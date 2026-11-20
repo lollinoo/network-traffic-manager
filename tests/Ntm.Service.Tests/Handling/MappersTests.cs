@@ -551,6 +551,28 @@ public class MappersTests
         Assert.Equal(kind == ChangeKind.Modified ? DiffChange.Changed : Enum.Parse<DiffChange>(kind.ToString()), entry.Change);
     }
 
+    [Theory]
+    [InlineData(DiffTag.ExpectedVpnChange, DiffAttribution.ExpectedVpnChange)]
+    [InlineData(DiffTag.PhysicalChanged, DiffAttribution.PhysicalChanged)]
+    [InlineData(DiffTag.Unattributed, DiffAttribution.Unattributed)]
+    public void ToDto_EverySignificantDiffTag_MapsToItsAttribution(DiffTag tag, DiffAttribution expected)
+    {
+        var diff = Diff(new DiffEntry(DiffArea.Route, ChangeKind.Added, "k", tag, []));
+
+        var entry = Assert.Single(SnapshotSummaryMapper.ToDto(Snapshot(), diff, Now)!.DiffSinceBaseline!.Entries);
+
+        Assert.Equal(expected, entry.Attribution);
+    }
+
+    [Fact]
+    public void DiffAttribution_CoversEveryDiffTagButNoise()
+    {
+        // Noise never leaves the service (ToDto drops it), every other tag must have a wire value
+        Assert.Equal(
+            Enum.GetNames<DiffTag>().Where(n => n != nameof(DiffTag.Noise)).Order(),
+            Enum.GetNames<DiffAttribution>().Order());
+    }
+
     [Fact]
     public void ToDto_Diff_CarriesBaselineAndDropsNoise()
     {

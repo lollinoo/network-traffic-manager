@@ -39,6 +39,8 @@ public static class StateLabels
 
     public static string Label(DiffSubject value) => Of(value);
 
+    public static string Label(DiffAttribution value) => Of(value);
+
     public static string Label(EventSeverity value) => Of(value);
 
     private static string Of<T>(T value)

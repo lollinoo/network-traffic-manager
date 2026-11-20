@@ -108,7 +108,12 @@ public class RoundTripTests
         DiffSinceBaseline = new SnapshotDiffDto
         {
             BaselineUtc = T0.AddHours(-1),
-            Entries = [new DiffEntryDto { Change = DiffChange.Added, Subject = DiffSubject.Route, Summary = "route added" }],
+            Entries =
+            [
+                new DiffEntryDto { Change = DiffChange.Added, Subject = DiffSubject.Route, Attribution = DiffAttribution.ExpectedVpnChange, Summary = "route added" },
+                new DiffEntryDto { Change = DiffChange.Changed, Subject = DiffSubject.Interface, Attribution = DiffAttribution.PhysicalChanged, Summary = "wi-fi changed" },
+                new DiffEntryDto { Change = DiffChange.Removed, Subject = DiffSubject.Address, Attribution = DiffAttribution.Unattributed, Summary = "address removed" },
+            ],
             Truncated = true,
         },
         Truncated = true,
@@ -245,6 +250,19 @@ public class RoundTripTests
 
     [Fact]
     public void SnapshotSummaryResponse_RoundTrips() => AssertRoundTrips(Success(FullSnapshot()));
+
+    [Fact]
+    public void SerializeResponse_DiffEntry_WritesTheAttributionAsItsName()
+    {
+        var json = Encoding.UTF8.GetString(IpcJson.SerializeResponse(Success(FullSnapshot())));
+
+        Assert.Contains("\"attribution\":\"ExpectedVpnChange\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DeserializeResponse_DiffEntryWithoutAttribution_Throws() =>
+        Assert.Throws<JsonException>(() => IpcJson.DeserializeResponse<SnapshotSummaryDto>(Encoding.UTF8.GetBytes(
+            """{"version":1,"ok":true,"data":{"capturedUtc":"2026-06-01T12:00:00+00:00","ipv4RouteCount":0,"ipv6RouteCount":0,"diffSinceBaseline":{"baselineUtc":"2026-06-01T11:00:00+00:00","entries":[{"change":"Added","subject":"Route","summary":"s"}]}}}""")));
 
     [Fact]
     public void DiagnosticsRunAcceptedResponse_RoundTrips() =>

@@ -53,6 +53,8 @@ public sealed record DiffEntryDto
 
     public required DiffSubject Subject { get; init; }
 
+    public required DiffAttribution Attribution { get; init; }
+
     // sanitized, <= 256 chars
     public required string Summary { get; init; }
 }

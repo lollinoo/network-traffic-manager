@@ -271,6 +271,9 @@
   <data name="Diagnostics_DiffCategory" xml:space="preserve">
     <value>Categoria</value>
   </data>
+  <data name="Diagnostics_DiffAttribution" xml:space="preserve">
+    <value>Origine</value>
+  </data>
   <data name="Diagnostics_DiffSummary" xml:space="preserve">
     <value>Riepilogo</value>
   </data>
@@ -675,6 +678,15 @@
   </data>
   <data name="State_DiffSubject_Gateway" xml:space="preserve">
     <value>Gateway</value>
+  </data>
+  <data name="State_DiffAttribution_ExpectedVpnChange" xml:space="preserve">
+    <value>Attesa (VPN)</value>
+  </data>
+  <data name="State_DiffAttribution_PhysicalChanged" xml:space="preserve">
+    <value>Rete fisica</value>
+  </data>
+  <data name="State_DiffAttribution_Unattributed" xml:space="preserve">
+    <value>Non attribuita</value>
   </data>
   <data name="State_EventSeverity_Information" xml:space="preserve">
     <value>Informazione</value>

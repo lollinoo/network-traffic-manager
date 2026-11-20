@@ -136,6 +136,7 @@ public class ContractShapeTests
         Assert.Contains(nameof(ServiceState), names);
         Assert.Contains(nameof(NtmStatusCode), names);
         Assert.Contains(nameof(ProbeContext), names);
+        Assert.Contains(nameof(DiffAttribution), names);
     }
 
     // a wire enum is a defined member name or nothing: no integer, no numeric string, no undefined value, in both directions

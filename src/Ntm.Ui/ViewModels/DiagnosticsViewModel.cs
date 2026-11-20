@@ -211,7 +211,8 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         result.DurationMs is { } ms ? string.Create(CultureInfo.CurrentCulture, $"{ms} ms") : string.Empty,
         result.Code is { } code ? MessageCatalog.For(code).Text : string.Empty);
 
-    private static DiffRow ToRow(DiffEntryDto entry) => new(StateLabels.Label(entry.Change), StateLabels.Label(entry.Subject), entry.Summary);
+    private static DiffRow ToRow(DiffEntryDto entry) =>
+        new(StateLabels.Label(entry.Change), StateLabels.Label(entry.Subject), StateLabels.Label(entry.Attribution), entry.Summary);
 
     private EventRow ToRow(EventDto item) => new(
         TimeZoneInfo.ConvertTime(item.TimestampUtc, _time.LocalTimeZone).ToString(Strings.Common_DateTimeFormat, CultureInfo.InvariantCulture),
