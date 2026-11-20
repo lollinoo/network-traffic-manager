@@ -631,6 +631,20 @@ public class MappersTests
         Assert.Contains("operStatus", entry.Summary, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("FullTunnelOPN", "fe80::a4eb:3dd7:1f5:601a/64")]
+    [InlineData("Interface", "2001:db8:1234:5678::9/64")]
+    [InlineData("Wi-Fi", "::1/128")] // starts with "::": the separator must still be told apart from the address
+    public void ToDto_DiffSummary_Ipv6AddressKeepsTheSeparatorAfterTheInterfaceName(string name, string address)
+    {
+        var iface = Interface(1, name);
+        var diff = Diff(new DiffEntry(DiffArea.Address, ChangeKind.Added, $"addr:{iface.Id}:{address}", DiffTag.PhysicalChanged, []));
+
+        var entry = Assert.Single(SnapshotSummaryMapper.ToDto(Snapshot(iface), diff, Now)!.DiffSinceBaseline!.Entries);
+
+        Assert.Equal($"Address Added {name}:[ipv6]", entry.Summary);
+    }
+
     // ---- helpers ----
 
     private static ServiceStatus Status() => ServiceStatus.Starting(Now);

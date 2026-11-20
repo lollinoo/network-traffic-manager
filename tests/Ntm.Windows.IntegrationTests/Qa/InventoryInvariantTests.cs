@@ -492,6 +492,26 @@ public class InventoryInvariantTests
     }
 
     [Fact]
+    public void MapInterfaces_UnspecifiedGateways_AreDropped()
+    {
+        // A WireGuard full tunnel reports its on-link default route as gateway 0.0.0.0: that is "no gateway", not an address.
+        var real = IPAddress.Parse("192.168.1.1");
+        var adapter = Adapter(gateways: [IPAddress.Any, real, IPAddress.IPv6Any]);
+
+        var info = Assert.Single(SnapshotMapper.MapInterfaces([adapter], NoRows, NoRows, null));
+
+        Assert.Equal([real], info.Gateways);
+    }
+
+    [Fact]
+    public void MapInterfaces_OnlyUnspecifiedGateway_LeavesNoGateway()
+    {
+        var info = Assert.Single(SnapshotMapper.MapInterfaces([Adapter(gateways: [IPAddress.Any])], NoRows, NoRows, null));
+
+        Assert.Empty(info.Gateways);
+    }
+
+    [Fact]
     public void MapInterfaces_PreservesFieldsVerbatim()
     {
         var gateway = IPAddress.Parse("192.168.1.1");

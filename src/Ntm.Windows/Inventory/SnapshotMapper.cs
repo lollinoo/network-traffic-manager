@@ -40,7 +40,7 @@ internal static class SnapshotMapper
                 a.Id, a.Luid, a.IfIndex, a.FriendlyName, a.Description, a.IfType, a.TunnelType, MapOperStatus(a.OperStatus),
                 FamilyState(a.Ipv4Enabled, ipv4Rows, a.Luid, a.Ipv4Metric),
                 FamilyState(a.Ipv6Enabled, ipv6Rows, a.Luid, a.Ipv6Metric),
-                a.Addresses, a.Gateways, a.DnsServers, a.DnsSuffix,
+                a.Addresses, [.. a.Gateways.Where(IsSpecified)], a.DnsServers, a.DnsSuffix,
                 categories is not null && categories.TryGetValue(a.Id, out var category) ? category : null,
                 filterLuids?.Contains(a.Luid) ?? false)),
         ];
@@ -77,6 +77,9 @@ internal static class SnapshotMapper
 
         return (routes, nonCanonical);
     }
+
+    // 0.0.0.0 / :: is how an on-link default route (a WireGuard full tunnel, for example) shows up in the gateway list: no gateway.
+    private static bool IsSpecified(IPAddress gateway) => !gateway.Equals(IPAddress.Any) && !gateway.Equals(IPAddress.IPv6Any);
 
     private static IpFamilyState? FamilyState(bool enabled, IReadOnlyDictionary<ulong, IpFamilyState> rows, ulong luid, uint adapterMetric) =>
         !enabled ? null : rows.TryGetValue(luid, out var row) ? row : new IpFamilyState(false, adapterMetric, false);
