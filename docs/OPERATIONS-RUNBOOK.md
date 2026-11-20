@@ -62,7 +62,9 @@ Source `NetworkTrafficManager`, log `Application`. The service never creates the
 registered (for example console mode, or a broken install) the Event Log sink is disabled after the first record and everything still
 goes to `logs\*.jsonl`. Filter by **provider and ID**: ID 1000 also exists in the generic Application Error source. Every record has
 UTC time, agent version, policy ID/revision, correlation ID, severity, a code and minimal context. Repetitive events are rate limited,
-so a missing repeat does not mean the condition ended.
+so a missing repeat does not mean the condition ended. Within a window only the first event of a kind is written at once. When the
+window ends, the most recent suppressed one is written too, with `suppressed=` counting the others, so the final state of a burst is
+always on record at most one window later. Its UTC time is when it was observed; the Event Log time is when it was written.
 
 | ID | Event | Severity | Typical codes | Operator action |
 |---|---|---|---|---|

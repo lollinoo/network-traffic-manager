@@ -102,6 +102,105 @@ public sealed class AuditRateLimiterTests
         Assert.True(Pass(Entry(key: "another"), out _));
     }
 
+    // ----- trailing flush: the last suppressed entry of a window is released when the window ends -----
+
+    private static readonly AuditScope ScopeA = new("policy-1", 1, "Monitoring");
+
+    private bool Pass(AuditEntry entry, AuditScope? scope, out int suppressed, out DateTimeOffset? flushAt) =>
+        _limiter.TryPass(entry, _time.GetUtcNow(), scope, out suppressed, out flushAt);
+
+    private static AuditEntry WithContext(string value) =>
+        Entry() with { Context = new Dictionary<string, string> { ["v"] = value } };
+
+    [Fact]
+    public void TryPass_FirstSuppressionOfAWindow_AsksForAFlushAtTheWindowEnd()
+    {
+        var start = _time.GetUtcNow();
+        Assert.True(Pass(Entry(), ScopeA, out _, out var none));
+        Assert.Null(none);
+        _time.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.False(Pass(Entry(), ScopeA, out _, out var flushAt));
+        Assert.Equal(start + TimeSpan.FromMinutes(15), flushAt);
+        Assert.False(Pass(Entry(), ScopeA, out _, out var again));
+        Assert.Null(again);
+    }
+
+    [Fact]
+    public void TryTakeDue_AtWindowEnd_ReturnsTheLatestSuppressedEntryWithTheOthersCounted()
+    {
+        Assert.True(Pass(Entry(), ScopeA, out _, out _));
+        _time.Advance(TimeSpan.FromSeconds(1));
+        Pass(WithContext("first"), ScopeA, out _, out _);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        var latestUtc = _time.GetUtcNow();
+        var scopeB = ScopeA with { State = "Blocked" };
+        Pass(WithContext("latest"), scopeB, out _, out _);
+        _time.Advance(TimeSpan.FromMinutes(15));
+
+        Assert.True(_limiter.TryTakeDue(AuditRateKey.Of(Entry()), _time.GetUtcNow(), out var pending, out _));
+
+        Assert.Equal("latest", pending!.Entry.Context!["v"]);
+        Assert.Equal(latestUtc, pending.Utc);
+        Assert.Equal(scopeB, pending.Scope);
+        Assert.Equal(1, pending.Suppressed);
+    }
+
+    [Fact]
+    public void TryTakeDue_Taken_RestartsTheWindowAtTheFlush()
+    {
+        Assert.True(Pass(Entry(), ScopeA, out _, out _));
+        Pass(Entry(), ScopeA, out _, out _);
+        _time.Advance(TimeSpan.FromMinutes(15));
+        Assert.True(_limiter.TryTakeDue(AuditRateKey.Of(Entry()), _time.GetUtcNow(), out _, out _));
+
+        // the flushed record counts as the pass of a new window: at most one record per window still holds
+        Assert.False(Pass(Entry(), ScopeA, out _, out _));
+        Assert.False(_limiter.TryTakeDue(AuditRateKey.Of(Entry()), _time.GetUtcNow(), out _, out _));
+    }
+
+    [Fact]
+    public void TryTakeDue_BeforeTheWindowEnds_ReturnsFalseAndTheRemainingTime()
+    {
+        Assert.True(Pass(Entry(), ScopeA, out _, out _));
+        Pass(Entry(), ScopeA, out _, out _);
+        _time.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.False(_limiter.TryTakeDue(AuditRateKey.Of(Entry()), _time.GetUtcNow(), out var pending, out var retryIn));
+        Assert.Null(pending);
+        Assert.Equal(TimeSpan.FromMinutes(5), retryIn);
+    }
+
+    [Fact]
+    public void TryTakeDue_AfterALaterPass_NothingIsPending()
+    {
+        Assert.True(Pass(Entry(), ScopeA, out _, out _));
+        Pass(Entry(), ScopeA, out _, out _);
+        _time.Advance(TimeSpan.FromMinutes(15));
+        Assert.True(Pass(Entry(), ScopeA, out var suppressed, out _));
+        Assert.Equal(1, suppressed);
+
+        Assert.False(_limiter.TryTakeDue(AuditRateKey.Of(Entry()), _time.GetUtcNow(), out var pending, out var retryIn));
+        Assert.Null(pending);
+        Assert.Null(retryIn);
+    }
+
+    [Fact]
+    public void TryPass_TableFull_BucketWithAPendingEntryIsNotPurged()
+    {
+        Assert.True(Pass(Entry(key: "pending"), ScopeA, out _, out _));
+        Pass(Entry(key: "pending"), ScopeA, out _, out _);
+        for (var i = 1; i < AuditRateLimiter.MaxTrackedKeys; i++)
+        {
+            Pass(Entry(key: "k" + i), out _);
+        }
+
+        _time.Advance(TimeSpan.FromMinutes(16));
+        Pass(Entry(key: "fresh"), out _);
+
+        Assert.True(_limiter.TryTakeDue(AuditRateKey.Of(Entry(key: "pending")), _time.GetUtcNow(), out _, out _));
+    }
+
     [Fact]
     public void TryPass_TableFull_ExpiredBucketsPurged()
     {
