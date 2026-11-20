@@ -154,12 +154,21 @@ internal static partial class SnapshotSummaryMapper
         var last = 0;
         foreach (var guid in GuidText().EnumerateMatches(key))
         {
-            result.Append(MaskAddresses(key[last..guid.Index]));
+            result.Append(MaskSegment(key[last..guid.Index], afterGuid: last > 0, beforeGuid: true));
             result.Append(snapshot.InterfaceById(Guid.Parse(key.AsSpan(guid.Index, guid.Length))) is { } known ? Name(known.FriendlyName) : "interface");
             last = guid.Index + guid.Length;
         }
 
-        return result.Append(MaskAddresses(key[last..])).ToString();
+        return result.Append(MaskSegment(key[last..], afterGuid: last > 0, beforeGuid: false)).ToString();
+    }
+
+    // A ':' right next to a GUID separates the key fields. It is kept out of the mask: an IPv6 run would otherwise swallow it
+    // (":fe80::1" is one run, and in ":::1" the separator cannot be told from "::1" by pattern alone).
+    private static string MaskSegment(string segment, bool afterGuid, bool beforeGuid)
+    {
+        var head = afterGuid && segment.StartsWith(':') ? ":" : string.Empty;
+        var tail = beforeGuid && segment.Length > head.Length && segment.EndsWith(':') ? ":" : string.Empty;
+        return head + MaskAddresses(segment[head.Length..^tail.Length]) + tail;
     }
 
     // IPv4 (optionally with /len) keeps its first two octets; any IPv6 run is replaced whole.
