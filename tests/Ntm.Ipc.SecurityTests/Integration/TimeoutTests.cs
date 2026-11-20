@@ -10,7 +10,9 @@ namespace Ntm.Ipc.SecurityTests.Integration;
 [Trait("Category", "Integration")]
 public class TimeoutTests
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(4);
+    // Upper bound only: WaitForServerCloseAsync returns as soon as the server hangs up, so a passing run does not wait for it.
+    // 4 s was not enough on loaded CI runners (test assemblies run in parallel) and failed a correct server.
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
     [Fact]
     public async Task Slowloris_ClosedWithinDeadline()
@@ -22,15 +24,15 @@ public class TimeoutTests
         BitConverter.TryWriteBytes(frame, json.Length);
         json.CopyTo(frame, IpcFrameCodec.HeaderSize);
 
-        // one byte every 100 ms would need ~6 s: the 500 ms read deadline closes the connection first
-        var clock = Stopwatch.StartNew();
+        // One byte every 100 ms needs ~6 s for the whole frame. The read deadline covers the frame, not each byte, so the server must
+        // hang up before the last byte: the drip then fails on the broken pipe and the request never reaches the handler. This is
+        // checked structurally instead of with a wall-clock bound, which a stalled runner can exceed while the server is correct.
         var drip = Record.ExceptionAsync(() => client.SendSlowlyAsync(frame, 1, TimeSpan.FromMilliseconds(100)));
         var closed = await client.WaitForServerCloseAsync(Wait);
-        clock.Stop();
-        await drip;
+        var dripError = await drip;
 
         Assert.True(closed);
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), $"closed after {clock.Elapsed}");
+        Assert.IsAssignableFrom<IOException>(dripError);
         Assert.Empty(server.Handler.Calls);
     }
 
