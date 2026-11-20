@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "policyId": "ntm-x-pilot",
+  "revision": 1,
+  "mode": "DiagnosticsOnly",
+  "killSwitch": true,
+  "authorization": {
+    "reference": null,
+    "validUntilUtc": null,
+    "approvedCapabilities": []
+  },
+  "network": {
+    "requireAuthenticatedDomainNetwork": true,
+    "allowedNetworkProfiles": [],
+    "approvedInterfaceIds": [],
+    "protectedPrefixes": [],
+    "routeExceptions": []
+  },
+  "vpn": {
+    "vendor": "Ivanti",
+    "requireKnownStateForChanges": true,
+    "stopOnConflict": true
+  },
+  "browser": {
+    "managedByGpo": true,
+    "proxyExpected": false,
+    "approvedProxyEndpoint": null
+  },
+  "health": {
+    "probeIntervalSeconds": 60,
+    "probeTimeoutSeconds": 5,
+    "targets": []
+  },
+  "logging": {
+    "level": "Information",
+    "retentionDays": 30,
+    "maxLocalLogMiB": 50
+  }
+}

@@ -1,0 +1,67 @@
+<UserControl x:Class="Ntm.Ui.Views.SupportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Ntm.Ui.Resources"
+             KeyboardNavigation.TabNavigation="Local">
+    <StackPanel Margin="12">
+        <Button Content="{x:Static res:Strings.Support_ExportButton}"
+                Command="{Binding ExportCommand}"
+                AutomationProperties.Name="{x:Static res:Strings.Support_ExportAutomationName}"
+                TabIndex="0"
+                HorizontalAlignment="Left"
+                Padding="12,4" />
+        <TextBlock Text="{Binding ExportResult.Text}"
+                   Margin="0,8,0,0"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                   AutomationProperties.Name="{x:Static res:Strings.Support_ExportStatusAutomationName}"
+                   AutomationProperties.LiveSetting="Polite" />
+
+        <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,12,4"
+                       Text="{x:Static res:Strings.Support_UiVersionLabel}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,4"
+                       Text="{Binding UiVersion}"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Support_UiVersionLabel}" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,12,4"
+                       Text="{x:Static res:Strings.Support_ServiceVersionLabel}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,4"
+                       Text="{Binding ServiceVersionText}"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Support_ServiceVersionLabel}"
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,0,12,4"
+                       Text="{x:Static res:Strings.Support_ProtocolVersionLabel}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,4"
+                       Text="{Binding ProtocolVersionText}"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Support_ProtocolVersionLabel}" />
+
+            <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,0,12,0"
+                       Text="{x:Static res:Strings.Support_HelpDeskLabel}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <TextBlock Grid.Row="3" Grid.Column="1"
+                       Text="{Binding HelpDeskText}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+                       AutomationProperties.Name="{x:Static res:Strings.Support_HelpDeskLabel}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

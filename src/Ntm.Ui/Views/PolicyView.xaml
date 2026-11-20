@@ -1,0 +1,129 @@
+<UserControl x:Class="Ntm.Ui.Views.PolicyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Ntm.Ui.Resources"
+             KeyboardNavigation.TabNavigation="Local">
+    <UserControl.Resources>
+        <!-- hint shown only while the bound collection is empty -->
+        <Style x:Key="EmptyHint" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,12,0,4" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,12,4" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+        </Style>
+        <Style x:Key="FieldValue" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="12">
+            <!-- the policy is managed by IT: nothing on this screen can be edited or reloaded -->
+            <TextBlock Margin="0,0,0,8" TextWrapping="Wrap"
+                       Text="{x:Static res:Strings.Policy_ReadOnlyNotice}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}"
+                           Text="{x:Static res:Strings.Policy_Revision}" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource FieldValue}"
+                           Text="{Binding RevisionText}"
+                           AutomationProperties.Name="{x:Static res:Strings.Policy_Revision}"
+                           AutomationProperties.LiveSetting="Polite" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FieldLabel}"
+                           Text="{x:Static res:Strings.Policy_Mode}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldValue}"
+                           Text="{Binding ModeText}"
+                           AutomationProperties.Name="{x:Static res:Strings.Policy_Mode}"
+                           AutomationProperties.LiveSetting="Polite" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldLabel}"
+                           Text="{x:Static res:Strings.Policy_Validity}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource FieldValue}"
+                           Text="{Binding ValidityText}"
+                           AutomationProperties.Name="{x:Static res:Strings.Policy_Validity}"
+                           AutomationProperties.LiveSetting="Polite" />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource FieldLabel}"
+                           Text="{x:Static res:Strings.Policy_KillSwitch}" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource FieldValue}"
+                           Text="{Binding KillSwitchText}"
+                           AutomationProperties.Name="{x:Static res:Strings.Policy_KillSwitch}"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+
+            <TextBlock Style="{StaticResource SectionHeader}"
+                       Text="{x:Static res:Strings.Policy_Capabilities}" />
+            <TextBlock Text="{x:Static res:Strings.Policy_NoCapabilities}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Capabilities.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ItemsControl ItemsSource="{Binding Capabilities}" Focusable="False"
+                          AutomationProperties.Name="{x:Static res:Strings.Policy_Capabilities}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" Margin="0,0,0,2"
+                                   Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Style="{StaticResource SectionHeader}"
+                       Text="{x:Static res:Strings.Policy_Rules}" />
+            <TextBlock Text="{x:Static res:Strings.Policy_NoRules}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Rules.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ListView TabIndex="0" Height="160"
+                      ItemsSource="{Binding Rules}"
+                      Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
+                      Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"
+                      BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"
+                      AutomationProperties.Name="{x:Static res:Strings.Policy_RulesAutomationName}">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{x:Static res:Strings.Policy_RuleId}" DisplayMemberBinding="{Binding Id}" Width="200" />
+                        <GridViewColumn Header="{x:Static res:Strings.Policy_RuleKind}" DisplayMemberBinding="{Binding Kind}" Width="160" />
+                        <GridViewColumn Header="{x:Static res:Strings.Policy_RuleSummary}" DisplayMemberBinding="{Binding Summary}" Width="320" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

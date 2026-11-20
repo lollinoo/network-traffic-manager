@@ -1,0 +1,65 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="Network Traffic Manager" Manufacturer="CompanyX" Version="$(ProductVersion)"
+           UpgradeCode="3BA44893-07AE-4A76-929D-F3D6882A2BBF" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Network Traffic Manager is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Default: the service virtual account (least privilege, no password). Route pilots pass SERVICEACCOUNT=LocalSystem. -->
+    <Property Id="SERVICEACCOUNT" Value="NT SERVICE\NetworkTrafficManager" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyDir" Name="CompanyX">
+        <Directory Id="INSTALLFOLDER" Name="NetworkTrafficManager" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="CompanyDataDir" Name="CompanyX">
+        <Directory Id="DataDir" Name="NetworkTrafficManager">
+          <Directory Id="StateDir" Name="state" />
+          <Directory Id="LogsDir" Name="logs" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Files Include="$(PublishDir)**" Directory="INSTALLFOLDER">
+      <Exclude Files="$(PublishDir)NetworkTrafficManager.Service.exe" />
+      <Exclude Files="$(PublishDir)NetworkTrafficManager.UI.exe" />
+      <Exclude Files="$(PublishDir)**\*.pdb" />
+    </Files>
+
+    <Component Id="ServiceComponent" Directory="INSTALLFOLDER" Bitness="always64">
+      <File Id="ServiceExe" Source="$(PublishDir)NetworkTrafficManager.Service.exe" KeyPath="yes" />
+      <ServiceInstall Id="NtmService" Name="NetworkTrafficManager" DisplayName="Network Traffic Manager"
+                      Description="CompanyX network diagnostics agent" Type="ownProcess" Start="auto"
+                      ErrorControl="normal" Account="[SERVICEACCOUNT]" Vital="yes">
+        <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart"
+                            ThirdFailureActionType="none" ResetPeriodInDays="1" RestartServiceDelayInSeconds="60" />
+      </ServiceInstall>
+      <ServiceControl Id="NtmServiceCtl" Name="NetworkTrafficManager" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      <util:EventSource Name="NetworkTrafficManager" Log="Application"
+                        EventMessageFile="[INSTALLFOLDER]System.Diagnostics.EventLog.Messages.dll"
+                        SupportsErrors="yes" SupportsWarnings="yes" SupportsInformationals="yes" />
+    </Component>
+
+    <Component Id="UiComponent" Directory="INSTALLFOLDER" Bitness="always64">
+      <File Id="UiExe" Source="$(PublishDir)NetworkTrafficManager.UI.exe" KeyPath="yes" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="NetworkTrafficManager"
+                     Type="string" Value="&quot;[INSTALLFOLDER]NetworkTrafficManager.UI.exe&quot; --tray" />
+    </Component>
+
+    <!-- CreateFolder-only components need explicit GUIDs. Never RemoveFile state/: the journal survives upgrade/uninstall.
+         No policy.json and nothing under SOFTWARE\Policies: GPO owns both. The service gets read (data) and
+         modify (state, logs: mask 0x1301bf = read/write + DELETE but not DELETE_CHILD; DELETE is kept on purpose because
+         log retention deletes aged files, ARCHITECTURE 5.8) through its pinned virtual-account SID S-1-5-80-... (ServiceSid
+         of NetworkTrafficManager; MsiTests recompute it). Protected DACL: Users get nothing. No service DACL change. -->
+    <Component Id="DataDirComponent" Directory="DataDir" Guid="FBCB2348-E842-4086-A103-B7EC8B65D9D9" Bitness="always64">
+      <CreateFolder><PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;S-1-5-80-1135194531-3996569926-1080618511-3878239485-1035814149)" /></CreateFolder>
+    </Component>
+    <Component Id="StateDirComponent" Directory="StateDir" Guid="6E0F1F5B-3C1D-4B8E-9D5A-2F7C1A9E4B21" Bitness="always64">
+      <CreateFolder><PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;S-1-5-80-1135194531-3996569926-1080618511-3878239485-1035814149)" /></CreateFolder>
+    </Component>
+    <Component Id="LogsDirComponent" Directory="LogsDir" Guid="9B3D6A27-5E4F-4C1A-8B7D-0E2F3A4C5D61" Bitness="always64">
+      <CreateFolder><PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;S-1-5-80-1135194531-3996569926-1080618511-3878239485-1035814149)" /></CreateFolder>
+    </Component>
+  </Package>
+</Wix>

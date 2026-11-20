@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="ntm" namespace="CompanyX.Policies.NetworkTrafficManager" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_Windows11" displayName="$(string.SUPPORTED_Windows11)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="CompanyX" displayName="$(string.CompanyX)" />
+    <category name="NetworkTrafficManager" displayName="$(string.NetworkTrafficManager)">
+      <parentCategory ref="CompanyX" />
+    </category>
+  </categories>
+  <policies>
+    <policy name="KillSwitch" class="Machine" displayName="$(string.KillSwitch)" explainText="$(string.KillSwitch_Explain)"
+            key="SOFTWARE\Policies\CompanyX\NetworkTrafficManager" valueName="KillSwitch">
+      <parentCategory ref="NetworkTrafficManager" />
+      <supportedOn ref="SUPPORTED_Windows11" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="MaxMode" class="Machine" displayName="$(string.MaxMode)" explainText="$(string.MaxMode_Explain)"
+            presentation="$(presentation.MaxMode)" key="SOFTWARE\Policies\CompanyX\NetworkTrafficManager">
+      <parentCategory ref="NetworkTrafficManager" />
+      <supportedOn ref="SUPPORTED_Windows11" />
+      <elements>
+        <enum id="MaxMode" valueName="MaxMode" required="true">
+          <item displayName="$(string.Mode_DiagnosticsOnly)"><value><string>DiagnosticsOnly</string></value></item>
+          <item displayName="$(string.Mode_ApprovedRoutes)"><value><string>ApprovedRoutes</string></value></item>
+        </enum>
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

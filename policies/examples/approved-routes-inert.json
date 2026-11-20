@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "policyId": "ntm-x-example",
+  "revision": 1,
+  "mode": "ApprovedRoutes",
+  "killSwitch": true,
+  "authorization": {
+    "reference": "EXAMPLE-NOT-APPROVED",
+    "validUntilUtc": "2000-01-02T00:00:00Z",
+    "approvedCapabilities": ["ApprovedRoutes"]
+  },
+  "network": {
+    "requireAuthenticatedDomainNetwork": true,
+    "allowedNetworkProfiles": ["DomainAuthenticated"],
+    "approvedInterfaceIds": ["00000000-0000-0000-0000-000000000000"],
+    "protectedPrefixes": [
+      { "cidr": "198.51.100.0/24", "owner": "Y" },
+      { "cidr": "2001:db8::/32", "owner": "Y" }
+    ],
+    "routeExceptions": [
+      {
+        "id": "example-x-service",
+        "cidr": "192.0.2.0/24",
+        "scope": "ActiveStore",
+        "interfaceId": "00000000-0000-0000-0000-000000000000",
+        "nextHop": "203.0.113.1",
+        "validFromUtc": "2000-01-01T00:00:00Z",
+        "validUntilUtc": "2000-01-02T00:00:00Z",
+        "approvalReference": "EXAMPLE-NOT-APPROVED"
+      }
+    ],
+    "expectedDnsSuffixes": ["corp.example.invalid"],
+    "expectedGatewayPrefixes": ["203.0.113.0/24"]
+  },
+  "vpn": {
+    "vendor": "Ivanti",
+    "requireKnownStateForChanges": true,
+    "stopOnConflict": true,
+    "expectedServiceNames": ["PulseSecureService"]
+  },
+  "browser": {
+    "managedByGpo": true,
+    "proxyExpected": false,
+    "approvedProxyEndpoint": null
+  },
+  "health": {
+    "probeIntervalSeconds": 60,
+    "probeTimeoutSeconds": 5,
+    "targets": [
+      {
+        "id": "example-https",
+        "owner": "X",
+        "protocol": "Https",
+        "host": "x-service.example.invalid",
+        "port": 443,
+        "path": "/",
+        "context": "Service",
+        "expect": "Reachable"
+      }
+    ]
+  },
+  "logging": {
+    "level": "Information",
+    "retentionDays": 30,
+    "maxLocalLogMiB": 50
+  }
+}

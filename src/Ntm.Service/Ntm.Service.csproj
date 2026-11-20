@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>NetworkTrafficManager.Service</AssemblyName>
+    <RootNamespace>Ntm.Service</RootNamespace>
+    <!-- LibraryImport for CreateNamedPipeW with PIPE_REJECT_REMOTE_CLIENTS -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Never set SelfContained here: publish passes it. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="System.Diagnostics.EventLog" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ntm.Core\Ntm.Core.csproj" />
+    <ProjectReference Include="..\Ntm.Contracts\Ntm.Contracts.csproj" />
+    <ProjectReference Include="..\Ntm.Windows\Ntm.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ntm.Service.Tests" />
+    <InternalsVisibleTo Include="Ntm.Ipc.SecurityTests" />
+  </ItemGroup>
+</Project>
