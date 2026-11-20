@@ -401,6 +401,9 @@ public sealed class DiagnosticsViewModelTests
         Assert.Equal(StateLabels.Label(DiffChange.Added), viewModel.VpnDiff[0].ChangeLabel);
         Assert.Equal(StateLabels.Label(DiffSubject.Route), viewModel.VpnDiff[1].SubjectLabel);
         Assert.Equal(StateLabels.Label(DiffChange.Changed), viewModel.VpnDiff[2].ChangeLabel);
+        Assert.Equal(
+            [StateLabels.Label(DiffAttribution.ExpectedVpnChange), StateLabels.Label(DiffAttribution.Unattributed), StateLabels.Label(DiffAttribution.PhysicalChanged)],
+            viewModel.VpnDiff.Select(row => row.AttributionLabel));
         Assert.Null(viewModel.Error);
     }
 

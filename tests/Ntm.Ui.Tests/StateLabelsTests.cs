@@ -64,6 +64,9 @@ public class StateLabelsTests
     public void DiffSubject_EveryValue_HasLabel() => AssertLabels<DiffSubject>(StateLabels.Label);
 
     [Fact]
+    public void DiffAttribution_EveryValue_HasLabel() => AssertLabels<DiffAttribution>(StateLabels.Label);
+
+    [Fact]
     public void EventSeverity_EveryValue_HasLabel() => AssertLabels<EventSeverity>(StateLabels.Label);
 
     [Fact]

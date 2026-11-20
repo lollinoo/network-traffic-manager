@@ -133,6 +133,7 @@
                     <GridView>
                         <GridViewColumn Header="{x:Static res:Strings.Diagnostics_DiffChange}" DisplayMemberBinding="{Binding ChangeLabel}" Width="100" />
                         <GridViewColumn Header="{x:Static res:Strings.Diagnostics_DiffCategory}" DisplayMemberBinding="{Binding SubjectLabel}" Width="100" />
+                        <GridViewColumn Header="{x:Static res:Strings.Diagnostics_DiffAttribution}" DisplayMemberBinding="{Binding AttributionLabel}" Width="110" />
                         <GridViewColumn Header="{x:Static res:Strings.Diagnostics_DiffSummary}" DisplayMemberBinding="{Binding Summary}" Width="440" />
                     </GridView>
                 </ListView.View>

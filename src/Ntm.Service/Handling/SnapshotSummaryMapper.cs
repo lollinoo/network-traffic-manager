@@ -125,6 +125,14 @@ internal static partial class SnapshotSummaryMapper
             DiffArea.Dns or DiffArea.Nrpt => DiffSubject.DnsServer,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change.Area, "Undefined diff area."),
         },
+        // Noise was dropped by Diff, so it cannot reach this point.
+        Attribution = change.Tag switch
+        {
+            DiffTag.ExpectedVpnChange => DiffAttribution.ExpectedVpnChange,
+            DiffTag.PhysicalChanged => DiffAttribution.PhysicalChanged,
+            DiffTag.Unattributed => DiffAttribution.Unattributed,
+            _ => throw new ArgumentOutOfRangeException(nameof(change), change.Tag, "Noise or undefined diff tag."),
+        },
         Summary = Summary(snapshot, change),
     };
 

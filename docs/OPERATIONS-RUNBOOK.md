@@ -106,7 +106,9 @@ through the approved help-desk channel.
 1. **UI export** (preferred). Open the tray icon, **Supporto**, **Esporta report**, save the JSON. It contains the status, a
    snapshot summary, up to 200 recent events and the probe results; addresses and host names are masked by the sanitizer (IPv4/IPv6
    truncated, MAC addresses, SIDs, user and domain names, URL queries and secrets redacted). It is built from data already held by
-   the service and does not probe the network. The UI has no admin function.
+   the service and does not probe the network. The UI has no admin function. Each before/after-VPN difference carries an
+   `attribution` (UI column **Origine**): `ExpectedVpnChange` (on a VPN candidate interface), `PhysicalChanged` (on an interface
+   with a gateway) or `Unattributed`. Background noise (loopback, multicast, filter modules) is left out.
 2. **CLI** (`ntm`, read-only, no elevation needed for most verbs). Output is UTF-8 JSON on stdout; errors are
    `{"ok":false,"code":"...","message":"..."}` on stderr. Exit codes: 0 OK, 1 negative domain result, 2 usage, 3 input or I/O,
    4 internal.

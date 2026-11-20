@@ -8,7 +8,7 @@ public sealed record ProbeRow(string Id, string KindLabel);
 
 public sealed record ProbeResultRow(string ProbeId, string ContextLabel, string OutcomeLabel, string DurationText, string CodeMessage);
 
-public sealed record DiffRow(string ChangeLabel, string SubjectLabel, string Summary);
+public sealed record DiffRow(string ChangeLabel, string SubjectLabel, string AttributionLabel, string Summary);
 
 public sealed record EventRow(string TimeText, string EventId, string SeverityLabel, string Code, string Summary);
 

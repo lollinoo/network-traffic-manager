@@ -142,6 +142,16 @@ public enum DiffSubject
     Gateway,
 }
 
+// Why a difference happened, as the service attributes it: on a VPN candidate interface, on an interface with a gateway, or neither.
+// Background noise (loopback, multicast, filter modules) is dropped before the summary and has no value here.
+[JsonConverter(typeof(StrictStringEnumConverter<DiffAttribution>))]
+public enum DiffAttribution
+{
+    ExpectedVpnChange,
+    PhysicalChanged,
+    Unattributed,
+}
+
 [JsonConverter(typeof(StrictStringEnumConverter<EventSeverity>))]
 public enum EventSeverity
 {

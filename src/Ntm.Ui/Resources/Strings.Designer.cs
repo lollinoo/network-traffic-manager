@@ -850,6 +850,50 @@ namespace Ntm.Ui.Resources
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Attesa (VPN).
+        /// </summary>
+        public static string State_DiffAttribution_ExpectedVpnChange
+        {
+            get
+            {
+                return ResourceManager.GetString("State_DiffAttribution_ExpectedVpnChange", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Rete fisica.
+        /// </summary>
+        public static string State_DiffAttribution_PhysicalChanged
+        {
+            get
+            {
+                return ResourceManager.GetString("State_DiffAttribution_PhysicalChanged", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Non attribuita.
+        /// </summary>
+        public static string State_DiffAttribution_Unattributed
+        {
+            get
+            {
+                return ResourceManager.GetString("State_DiffAttribution_Unattributed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Origine.
+        /// </summary>
+        public static string Diagnostics_DiffAttribution
+        {
+            get
+            {
+                return ResourceManager.GetString("Diagnostics_DiffAttribution", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Riepilogo.
         /// </summary>
         public static string Diagnostics_DiffSummary

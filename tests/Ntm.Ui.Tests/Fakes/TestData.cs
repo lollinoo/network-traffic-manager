@@ -210,9 +210,9 @@ internal static class TestData
         BaselineUtc = Now.AddMinutes(-10),
         Entries =
         [
-            new DiffEntryDto { Change = DiffChange.Added, Subject = DiffSubject.Interface, Summary = "Corporate VPN added" },
-            new DiffEntryDto { Change = DiffChange.Added, Subject = DiffSubject.Route, Summary = "10.30.x.x/24 via 172.16.x.x added" },
-            new DiffEntryDto { Change = DiffChange.Changed, Subject = DiffSubject.DnsServer, Summary = "Ethernet DNS 10.20.x.x changed" },
+            new DiffEntryDto { Change = DiffChange.Added, Subject = DiffSubject.Interface, Attribution = DiffAttribution.ExpectedVpnChange, Summary = "Corporate VPN added" },
+            new DiffEntryDto { Change = DiffChange.Added, Subject = DiffSubject.Route, Attribution = DiffAttribution.Unattributed, Summary = "10.30.x.x/24 via 172.16.x.x added" },
+            new DiffEntryDto { Change = DiffChange.Changed, Subject = DiffSubject.DnsServer, Attribution = DiffAttribution.PhysicalChanged, Summary = "Ethernet DNS 10.20.x.x changed" },
         ],
     };
 
