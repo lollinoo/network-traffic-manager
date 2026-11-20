@@ -73,17 +73,23 @@ public class TimeoutTests
     [Fact]
     public async Task ClientNeverReads_ServerFreesSession()
     {
-        await using var server = await TestPipeServer.StartAsync(maxSessionsPerSid: 1);
+        // The stuck session holds its slot for about one IoTimeout. The 500 ms default left too little room for the BUSY call on
+        // a loaded CI runner (parallel test assemblies): the slot was already free, the call was served and the test broke. A
+        // long deadline keeps the slot held through the BUSY check; only the release wait gets longer.
+        var ioTimeout = TimeSpan.FromSeconds(5);
+        await using var server = await TestPipeServer.StartAsync(maxSessionsPerSid: 1, ioTimeout: ioTimeout);
         await using var stuck = await server.ConnectAsync();
         await stuck.SendRequestAsync(TestPipeServer.Request(IpcOperation.GetStatus));
         await server.Handler.WaitForCallsAsync(1, Wait);
 
         // the stuck session holds the only per-SID slot: BUSY until its EOF wait hits the deadline
-        var busy = await server.CallAsync<NoData>(TestPipeServer.Request(IpcOperation.GetStatus));
+        var busy = await server.CallAsync<StatusDto>(TestPipeServer.Request(IpcOperation.GetStatus));
+        Assert.False(busy.Ok, "the stuck session was released before BUSY could be observed");
         Assert.Equal(IpcErrorCode.Busy, busy.Error!.Code);
 
         var served = false;
-        for (var attempt = 0; attempt < 20 && !served; attempt++)
+        var release = Stopwatch.StartNew();
+        while (!served && release.Elapsed < ioTimeout + TimeSpan.FromSeconds(10))
         {
             await Task.Delay(250, TestContext.Current.CancellationToken);
             served = (await server.CallAsync<StatusDto>(TestPipeServer.Request(IpcOperation.GetStatus))).Ok;
